@@ -4,7 +4,6 @@ name: Release to TestFlight
 # of a code push. The compile check stays in build.yml on every push.
 on:
   workflow_dispatch:
-
 jobs:
   release:
     name: Archive, sign and upload to TestFlight
@@ -18,8 +17,9 @@ jobs:
           API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
           API_PRIVATE_KEY: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
         run: |
-          mkdir -p ~/.appstoreconnect/private_keys
-          printf '%s' "$API_PRIVATE_KEY" > ~/.appstoreconnect/private_keys/AuthKey_${API_KEY_ID}.p8
+          mkdir -p ~/private_keys ~/.appstoreconnect/private_keys
+          printf '%s' "$API_PRIVATE_KEY" > ~/private_keys/AuthKey_${API_KEY_ID}.p8
+          cp ~/private_keys/AuthKey_${API_KEY_ID}.p8 ~/.appstoreconnect/private_keys/AuthKey_${API_KEY_ID}.p8
 
       - name: Archive the app (automatic signing via the API key)
         env:
@@ -33,6 +33,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/AITechUpdate.xcarchive" \
             -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/private_keys/AuthKey_${API_KEY_ID}.p8" \
             -authenticationKeyID "$API_KEY_ID" \
             -authenticationKeyIssuerID "$API_ISSUER_ID" \
             DEVELOPMENT_TEAM=UR8P8Z78X8 \
@@ -50,6 +51,7 @@ jobs:
             -exportPath "$RUNNER_TEMP/export" \
             -exportOptionsPlist .github/ExportOptions.plist \
             -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/private_keys/AuthKey_${API_KEY_ID}.p8" \
             -authenticationKeyID "$API_KEY_ID" \
             -authenticationKeyIssuerID "$API_ISSUER_ID" \
             | tee export.log
