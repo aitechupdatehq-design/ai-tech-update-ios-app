@@ -5,10 +5,11 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+
 jobs:
   build:
     name: Compile with Xcode (no signing)
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
