@@ -21,6 +21,14 @@ jobs:
           printf '%s' "$API_PRIVATE_KEY" > ~/private_keys/AuthKey_${API_KEY_ID}.p8
           cp ~/private_keys/AuthKey_${API_KEY_ID}.p8 ~/.appstoreconnect/private_keys/AuthKey_${API_KEY_ID}.p8
 
+      - name: Select the newest Xcode (27 preferred, 26 minimum for upload)
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XCODE_APP" ]; then XCODE_APP=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); fi
+          if [ -z "$XCODE_APP" ]; then echo "No Xcode 26 or 27 on this runner:"; ls /Applications; exit 1; fi
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+
       - name: Archive the app (automatic signing via the API key)
         env:
           API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
