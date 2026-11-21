@@ -1,0 +1,229 @@
+import SwiftUI
+
+// MARK: - Watch tab
+
+/// Browse every video on the channel. Unfiltered, Shorts get their own
+/// vertical rail up top and long-form videos list below; searching or
+/// picking a category switches to a single results list.
+struct WatchView: View {
+    @EnvironmentObject private var store: ContentStore
+    @State private var query = ""
+    @State private var selected: Category?
+
+    private var isFiltering: Bool {
+        !query.isEmpty || selected != nil
+    }
+
+    private var filtered: [Video] {
+        store.videos.filter { video in
+            let matchesQuery = query.isEmpty
+                || video.title.localizedCaseInsensitiveContains(query)
+            let matchesCategory = selected.map { video.categories.contains($0) } ?? true
+            return matchesQuery && matchesCategory
+        }
+    }
+
+    private var shorts: [Video] { store.videos.filter(\.isShort) }
+    private var longForm: [Video] { store.videos.filter { !$0.isShort } }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    categoryChips
+                    if isFiltering {
+                        resultsSection(filtered)
+                    } else {
+                        if !shorts.isEmpty {
+                            VStack(alignment: .leading, spacing: 10) {
+                                SectionHeaderView(title: "Shorts", subtitle: "Quick vertical videos, under a minute")
+                                ShortsRailView(videos: shorts)
+                            }
+                        }
+                        VStack(alignment: .leading, spacing: 10) {
+                            SectionHeaderView(title: "Videos", subtitle: "Full-length videos from the channel")
+                            resultsSection(longForm)
+                        }
+                    }
+                }
+                .padding()
+            }
+            .background(Color.brandNavy)
+            .navigationTitle("Watch")
+            .navigationDestination(for: Video.self) { video in
+                VideoDetailView(video: video)
+            }
+            .navigationDestination(for: Article.self) { article in
+                ArticleReaderView(article: article)
+            }
+            .searchable(text: $query, prompt: "Search videos")
+        }
+    }
+
+    private var categoryChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                CategoryChip(title: "All", isSelected: selected == nil) {
+                    selected = nil
+                }
+                ForEach(Category.allCases) { category in
+                    CategoryChip(title: category.rawValue, isSelected: selected == category) {
+                        selected = (selected == category) ? nil : category
+                    }
+                }
+            }
+            .padding(.vertical, 2)
+        }
+    }
+
+    @ViewBuilder
+    private func resultsSection(_ videos: [Video]) -> some View {
+        if videos.isEmpty {
+            ContentUnavailableView(
+                "No Videos Found",
+                systemImage: "video.slash",
+                description: Text("Try a different search or category.")
+            )
+            .foregroundColor(.gray)
+        } else {
+            LazyVStack(spacing: 12) {
+                ForEach(videos) { video in
+                    NavigationLink(value: video) {
+                        VideoCardView(video: video)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Category chip (shared with Read and Home)
+
+struct CategoryChip: View {
+    let title: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline)
+                .fontWeight(isSelected ? .bold : .regular)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(isSelected ? Color.brandLime : Color.brandNavyLight)
+                .foregroundColor(isSelected ? Color.brandNavy : .white)
+                .clipShape(Capsule())
+                .overlay(
+                    Capsule().stroke(Color.brandLime.opacity(0.4), lineWidth: 1)
+                )
+        }
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+// MARK: - Video cards (shared with Home)
+
+/// Horizontal card used in video lists: thumbnail, title, date, duration,
+/// and category labels, on the shared card surface.
+struct VideoCardView: View {
+    let video: Video
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            AsyncImage(url: video.thumbnailImageURL) { image in
+                image.resizable().aspectRatio(contentMode: .fill)
+            } placeholder: {
+                Color.brandNavy
+            }
+            .frame(width: 128, height: 72)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(video.title)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundColor(.white)
+                    .lineLimit(3)
+                HStack(spacing: 6) {
+                    Text(video.publishedAt)
+                    if video.durationSeconds > 0 {
+                        Text("·")
+                        Text(video.durationText)
+                    }
+                    if video.isShort {
+                        Text("·")
+                        Text("Short")
+                            .foregroundColor(Color.brandGold)
+                    }
+                }
+                .font(.caption)
+                .foregroundColor(.gray)
+                Text(video.categories.map(\.rawValue).joined(separator: " · "))
+                    .font(.caption)
+                    .foregroundColor(Color.brandLime)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .cardStyle()
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(video.accessibilitySummary)
+    }
+}
+
+/// Vertical card for Shorts: a tall thumbnail with the title underneath,
+/// sized for a horizontal rail.
+struct ShortCardView: View {
+    let video: Video
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            AsyncImage(url: video.thumbnailImageURL) { image in
+                image.resizable().aspectRatio(contentMode: .fill)
+            } placeholder: {
+                Color.brandNavy
+            }
+            .frame(width: 104, height: 156)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .accessibilityHidden(true)
+            Text(video.title)
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundColor(.white)
+                .lineLimit(3)
+                .frame(width: 104, alignment: .leading)
+            if video.durationSeconds > 0 {
+                Text(video.durationText)
+                    .font(.caption2)
+                    .foregroundColor(.gray)
+            }
+        }
+        .padding(8)
+        .cardStyle()
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(video.accessibilitySummary)
+    }
+}
+
+/// Horizontal rail of Short cards, used on Home and Watch.
+struct ShortsRailView: View {
+    let videos: [Video]
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .top, spacing: 12) {
+                ForEach(videos) { video in
+                    NavigationLink(value: video) {
+                        ShortCardView(video: video)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.vertical, 4)
+        }
+    }
+}
