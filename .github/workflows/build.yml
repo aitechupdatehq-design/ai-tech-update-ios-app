@@ -1,0 +1,35 @@
+name: Build iOS App
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Compile with Xcode (no signing)
+    runs-on: macos-14
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version and project info
+        run: |
+          xcodebuild -version
+          xcodebuild -list -project AITechUpdate/AITechUpdate.xcodeproj
+
+      - name: Build the app target (unsigned, simulator destination)
+        run: |
+          xcodebuild build \
+            -project AITechUpdate/AITechUpdate.xcodeproj \
+            -target AITechUpdate \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee build.log
+
+      - name: Keep the build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
