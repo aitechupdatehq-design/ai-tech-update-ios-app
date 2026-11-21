@@ -29,7 +29,7 @@ jobs:
           set -o pipefail
           xcodebuild archive \
             -project AITechUpdate/AITechUpdate.xcodeproj \
-            -target AITechUpdate \
+            -scheme AITechUpdate \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/AITechUpdate.xcarchive" \
             -allowProvisioningUpdates \
