@@ -6,10 +6,10 @@ import Combine
 /// The single shared content feed that the website and this app both read,
 /// so stories stay in sync across platforms.
 ///
-/// NOTE: this URL is a PLACEHOLDER until feed hosting is switched on.
+/// This is the live content feed URL (hosting switched on Nov 21, 2026).
 /// The app is built to degrade gracefully: if the fetch fails, times out,
 /// or returns nothing usable, the bundled data (VideoData / ArticleData)
-/// is used instead, so the app always works — offline and pre-hosting.
+/// is used instead, so the app always works — including offline.
 enum FeedConfig {
     static let contentFeedURL = URL(string: "https://raw.githubusercontent.com/aitechupdatehq-design/ai-tech-update-content/main/content.json")!
     /// How long to wait before giving up and keeping the current data.
