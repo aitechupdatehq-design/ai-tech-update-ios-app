@@ -7,6 +7,7 @@ import SwiftUI
 /// the website — then the Shorts rail and the latest articles.
 struct HomeView: View {
     @EnvironmentObject private var store: ContentStore
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var recentFilter: RecentFilter = .all
 
     private var recentVideos: [Video] {
@@ -39,7 +40,7 @@ struct HomeView: View {
                             )
                             .foregroundColor(.gray)
                         } else {
-                            LazyVStack(spacing: 12) {
+                            LazyVGrid(columns: cardColumns(for: sizeClass), spacing: 12) {
                                 ForEach(recentVideos) { video in
                                     NavigationLink(value: video) {
                                         VideoCardView(video: video)
@@ -60,7 +61,7 @@ struct HomeView: View {
                     if !latestArticles.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
                             SectionHeaderView(title: "Latest Articles", subtitle: "Written stories from the website")
-                            LazyVStack(spacing: 12) {
+                            LazyVGrid(columns: cardColumns(for: sizeClass), spacing: 12) {
                                 ForEach(latestArticles) { article in
                                     NavigationLink(value: article) {
                                         ArticleCardView(article: article)
@@ -73,7 +74,8 @@ struct HomeView: View {
                 }
                 .padding()
             }
-            .background(Color.brandNavy)
+            .background(BrandBackground())
+            .refreshable { await store.refresh() }
             .navigationTitle("Home")
             .navigationDestination(for: Video.self) { video in
                 VideoDetailView(video: video)

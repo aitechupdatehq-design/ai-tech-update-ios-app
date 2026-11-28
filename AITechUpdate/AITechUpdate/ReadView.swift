@@ -7,6 +7,7 @@ import SwiftUI
 /// Rumour — before you ever open the story.
 struct ReadView: View {
     @EnvironmentObject private var store: ContentStore
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var query = ""
     @State private var selected: Category?
 
@@ -45,7 +46,7 @@ struct ReadView: View {
                         )
                         .foregroundColor(.gray)
                     } else {
-                        LazyVStack(spacing: 12) {
+                        LazyVGrid(columns: cardColumns(for: sizeClass), spacing: 12) {
                             ForEach(filtered) { article in
                                 NavigationLink(value: article) {
                                     ArticleCardView(article: article)
@@ -57,7 +58,8 @@ struct ReadView: View {
                 }
                 .padding()
             }
-            .background(Color.brandNavy)
+            .background(BrandBackground())
+            .refreshable { await store.refresh() }
             .navigationTitle("Read")
             .navigationDestination(for: Article.self) { article in
                 ArticleReaderView(article: article)
@@ -129,7 +131,7 @@ struct ArticleReaderView: View {
                     }
                 }
                 FestiveLightsView()
-                ForEach(article.paragraphs, id: \.self) { paragraph in
+                ForEach(Array(article.paragraphs.enumerated()), id: \.offset) { _, paragraph in
                     Text(paragraph)
                         .font(.body)
                         .foregroundColor(.white)
@@ -151,10 +153,19 @@ struct ArticleReaderView: View {
                         .foregroundColor(Color.brandLime)
                 }
                 .accessibilityLabel("Read on the AI Tech Update website")
+                ShareLink(item: article.videoURL ?? Channel.websiteURL, subject: Text(article.title),
+                          message: Text("\(article.title) — via AI Tech Update")) {
+                    Label("Share this story", systemImage: "square.and.arrow.up")
+                        .font(.headline)
+                        .foregroundColor(Color.brandLime)
+                }
+                .accessibilityLabel("Share this story")
             }
             .padding()
+            .frame(maxWidth: 780, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .center)
         }
-        .background(Color.brandNavy)
+        .background(BrandBackground())
         .navigationTitle("Article")
         .navigationBarTitleDisplayMode(.inline)
     }

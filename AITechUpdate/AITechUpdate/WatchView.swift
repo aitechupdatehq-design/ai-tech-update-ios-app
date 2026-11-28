@@ -7,6 +7,7 @@ import SwiftUI
 /// picking a category switches to a single results list.
 struct WatchView: View {
     @EnvironmentObject private var store: ContentStore
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var query = ""
     @State private var selected: Category?
 
@@ -48,7 +49,8 @@ struct WatchView: View {
                 }
                 .padding()
             }
-            .background(Color.brandNavy)
+            .background(BrandBackground())
+            .refreshable { await store.refresh() }
             .navigationTitle("Watch")
             .navigationDestination(for: Video.self) { video in
                 VideoDetailView(video: video)
@@ -86,7 +88,7 @@ struct WatchView: View {
             )
             .foregroundColor(.gray)
         } else {
-            LazyVStack(spacing: 12) {
+            LazyVGrid(columns: cardColumns(for: sizeClass), spacing: 12) {
                 ForEach(videos) { video in
                     NavigationLink(value: video) {
                         VideoCardView(video: video)
@@ -112,12 +114,8 @@ struct CategoryChip: View {
                 .fontWeight(isSelected ? .bold : .regular)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .background(isSelected ? Color.brandLime : Color.brandNavyLight)
                 .foregroundColor(isSelected ? Color.brandNavy : .white)
-                .clipShape(Capsule())
-                .overlay(
-                    Capsule().stroke(Color.brandLime.opacity(0.4), lineWidth: 1)
-                )
+                .modifier(ChipStyle(isSelected: isSelected))
         }
         .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
@@ -136,7 +134,11 @@ struct VideoCardView: View {
             AsyncImage(url: video.thumbnailImageURL) { image in
                 image.resizable().aspectRatio(contentMode: .fill)
             } placeholder: {
-                Color.brandNavy
+                ZStack {
+                    Color.brandNavyLight
+                    Image(systemName: "play.rectangle.fill")
+                        .foregroundColor(Color.brandLime.opacity(0.5))
+                }
             }
             .frame(width: 128, height: 72)
             .clipShape(RoundedRectangle(cornerRadius: 10))
@@ -185,7 +187,11 @@ struct ShortCardView: View {
             AsyncImage(url: video.thumbnailImageURL) { image in
                 image.resizable().aspectRatio(contentMode: .fill)
             } placeholder: {
-                Color.brandNavy
+                ZStack {
+                    Color.brandNavyLight
+                    Image(systemName: "play.rectangle.fill")
+                        .foregroundColor(Color.brandLime.opacity(0.5))
+                }
             }
             .frame(width: 104, height: 156)
             .clipShape(RoundedRectangle(cornerRadius: 10))

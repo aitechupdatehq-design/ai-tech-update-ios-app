@@ -33,6 +33,10 @@ struct FeedItem: Decodable {
     let imageAlt: String?
     let summary: String?
     let article: String?
+    /// The channel's honesty label, when the feed carries one. Optional so
+    /// today's feed (which has no label field) still decodes; when it is
+    /// absent the label is derived from the category, as before.
+    let label: String?
 }
 
 /// The feed file may be a bare array of stories or an object wrapping them;
@@ -125,11 +129,17 @@ enum FeedMapping {
             } else {
                 paragraphs.append(item.title)
             }
+            let resolvedLabel: String
+            if let feedLabel = item.label, !feedLabel.isEmpty {
+                resolvedLabel = feedLabel
+            } else {
+                resolvedLabel = bucket(for: item.category) == .rumours ? "Rumour" : "Confirmed"
+            }
             return Article(
                 id: item.id,
                 title: item.title,
                 byline: byline,
-                label: bucket(for: item.category) == .rumours ? "Rumour" : "Confirmed",
+                label: resolvedLabel,
                 categories: categories(for: item.category),
                 videoID: (item.youtubeId?.isEmpty == false) ? item.youtubeId : nil,
                 paragraphs: paragraphs,
@@ -151,16 +161,27 @@ final class ContentStore: ObservableObject {
     @Published private(set) var articles: [Article]
     /// True once feed or cached-feed content is on screen (vs. bundled data).
     @Published private(set) var isUsingFeed = false
+    /// When the live feed last loaded successfully (nil if it never has).
+    @Published private(set) var lastRefreshed: Date?
 
     init() {
         videos = VideoData.videos
         articles = ArticleData.articles
         loadCache()
-        Task { await self.refresh() }
+        Task { await self.refreshOnLaunch() }
     }
 
     // MARK: Refresh
 
+    /// Launch-time refresh, gated by the Settings toggle
+    /// "Refresh stories on launch" (default on).
+    func refreshOnLaunch() async {
+        let enabled = UserDefaults.standard.object(forKey: "autoRefreshOnLaunch") as? Bool ?? true
+        guard enabled else { return }
+        await refresh()
+    }
+
+    /// Manual refresh — pull-to-refresh and the Settings button. Always runs.
     func refresh() async {
         var request = URLRequest(url: FeedConfig.contentFeedURL)
         request.timeoutInterval = FeedConfig.fetchTimeout
@@ -182,6 +203,7 @@ final class ContentStore: ObservableObject {
         if !newArticles.isEmpty { articles = newArticles }
         isUsingFeed = true
         if saveToCache {
+            lastRefreshed = Date()
             Self.writeCache(data)
         }
     }

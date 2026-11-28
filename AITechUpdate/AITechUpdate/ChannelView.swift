@@ -7,6 +7,8 @@ import SwiftUI
 /// the type keeps its original name.)
 struct ChannelView: View {
     @EnvironmentObject private var store: ContentStore
+    @EnvironmentObject private var membership: MembershipStore
+    @AppStorage("hasCompletedSetup") private var hasCompletedSetup = false
 
     var body: some View {
         NavigationStack {
@@ -21,24 +23,34 @@ struct ChannelView: View {
                         Link(destination: Channel.subscribeURL) {
                             Label("Subscribe on YouTube", systemImage: "play.rectangle.fill")
                                 .frame(maxWidth: .infinity)
+                                .foregroundColor(Color.brandNavy)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .glassButton(prominent: true)
                         .tint(Color.brandLime)
                         Link(destination: Channel.channelURL) {
                             Label("Open the channel", systemImage: "person.crop.circle")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.bordered)
+                        .glassButton()
                         Link(destination: Channel.websiteURL) {
                             Label("Visit the website", systemImage: "globe")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.bordered)
-                        Link(destination: Channel.donateURL) {
-                            Label("Support via PayPal", systemImage: "heart.fill")
+                        .glassButton()
+                        NavigationLink {
+                            SupportView()
+                        } label: {
+                            Label("Support the channel", systemImage: "heart.fill")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.bordered)
+                        .glassButton()
+                        Button {
+                            hasCompletedSetup = false
+                        } label: {
+                            Label("Replay the setup walkthrough", systemImage: "sparkles")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .glassButton()
                     }
                     .tint(Color.brandLime)
 
@@ -58,6 +70,14 @@ struct ChannelView: View {
                         Text("\(Channel.handle) · no hype, no fluff")
                             .font(.subheadline)
                             .foregroundColor(.gray)
+                        if membership.isSupporter {
+                            HStack(spacing: 6) {
+                                LabelBadgeView(label: "Supporter")
+                                Text("Thanks for backing the channel.")
+                                    .font(.caption)
+                                    .foregroundColor(.gray)
+                            }
+                        }
                         Text("This app currently holds \(store.videos.count) videos and \(store.articles.count) articles. Content refreshes automatically from the channel's shared feed when it is available; the bundled stories keep the app fully working offline and before then. New uploads always appear on the channel and website first.")
                             .font(.caption)
                             .foregroundColor(.gray)
@@ -66,7 +86,7 @@ struct ChannelView: View {
                 }
                 .padding()
             }
-            .background(Color.brandNavy)
+            .background(BrandBackground())
             .navigationTitle("About")
         }
     }

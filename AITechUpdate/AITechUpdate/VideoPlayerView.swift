@@ -1,22 +1,92 @@
 import SwiftUI
 import WebKit
+import AVKit
 
 // MARK: - YouTube embed player
 
-/// The in-app player: a WKWebView hosting YouTube's embed (the same
-/// approach as the original build — playback is YouTube's, not reinvented).
+/// The in-app player: a WKWebView hosting YouTube's official iframe embed.
+///
+/// Why an HTML iframe instead of loading the embed URL directly: YouTube
+/// checks the embedding page's origin, and a bare embed URL loaded
+/// straight into a web view arrives without a usable referer — YouTube
+/// then refuses playback ("video unavailable" / error 153). Serving the
+/// iframe from an HTML page based at the channel's own website URL is the
+/// documented, working arrangement.
+///
+/// AirPlay: the configuration explicitly allows it, so the playing video
+/// can be sent to an Apple TV from the player's own controls, and the
+/// detail page adds a system AirPlay button (route picker) beside it.
 struct YouTubePlayerView: UIViewRepresentable {
-    let url: URL
+    let videoID: String
+    @AppStorage("autoplayVideos") private var autoplayVideos = false
+
+    /// The page origin the embed is served from — the channel website.
+    private static var baseURL: URL { Channel.websiteURL }
+
+    private var embedHTML: String {
+        """
+        <!DOCTYPE html>
+        <html>
+        <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+        <style>
+          html, body { margin: 0; padding: 0; background: #000; height: 100%; }
+          iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+        </style>
+        </head>
+        <body>
+        <iframe src="https://www.youtube-nocookie.com/embed/\(videoID)?playsinline=1&rel=0&modestbranding=1\(autoplayVideos ? "&autoplay=1" : "")"
+                allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen></iframe>
+        </body>
+        </html>
+        """
+    }
+
+    final class Coordinator {
+        var loadedVideoID: String?
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
+        config.allowsAirPlayForMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = []
         let webView = WKWebView(frame: .zero, configuration: config)
-        webView.load(URLRequest(url: url))
+        webView.scrollView.isScrollEnabled = false
+        webView.isOpaque = false
+        webView.backgroundColor = .black
+        context.coordinator.loadedVideoID = videoID
+        webView.loadHTMLString(embedHTML, baseURL: Self.baseURL)
         return webView
     }
 
-    func updateUIView(_ uiView: WKWebView, context: Context) {}
+    func updateUIView(_ uiView: WKWebView, context: Context) {
+        // Reload only when the video actually changes — navigating from one
+        // video to another reuses this view, and the old build's empty
+        // updateUIView left the previous video on screen.
+        guard context.coordinator.loadedVideoID != videoID else { return }
+        context.coordinator.loadedVideoID = videoID
+        uiView.loadHTMLString(embedHTML, baseURL: Self.baseURL)
+    }
+}
+
+// MARK: - AirPlay button
+
+/// The system AirPlay route picker, so a playing video can be sent to an
+/// Apple TV (or other AirPlay destination) from inside the app.
+struct AirPlayButton: UIViewRepresentable {
+    func makeUIView(context: Context) -> AVRoutePickerView {
+        let picker = AVRoutePickerView()
+        picker.prioritizesVideoDevices = true
+        picker.activeTintColor = UIColor(Color.brandLime)
+        picker.tintColor = .white
+        return picker
+    }
+
+    func updateUIView(_ uiView: AVRoutePickerView, context: Context) {}
 }
 
 // MARK: - Video detail
@@ -42,10 +112,25 @@ struct VideoDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                YouTubePlayerView(url: video.embedURL)
+                YouTubePlayerView(videoID: video.id)
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityLabel("Video player: \(video.title)")
+                HStack(spacing: 10) {
+                    AirPlayButton()
+                        .frame(width: 30, height: 30)
+                    Text("Watch on Apple TV")
+                        .font(.subheadline)
+                        .foregroundColor(.white)
+                    Spacer()
+                    Text("Start the video, then tap the AirPlay icon")
+                        .font(.caption)
+                        .foregroundColor(.gray)
+                        .multilineTextAlignment(.trailing)
+                }
+                .padding(.horizontal, 4)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Watch on Apple TV. Start the video, then tap the AirPlay icon to choose your Apple TV.")
                 Text(video.title)
                     .font(.title3)
                     .fontWeight(.bold)
@@ -70,9 +155,8 @@ struct VideoDetailView: View {
                             .font(.caption)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
-                            .background(Color.brandNavyLight)
                             .foregroundColor(Color.brandLime)
-                            .clipShape(Capsule())
+                            .modifier(PillStyle())
                     }
                 }
                 if let article = matchingArticle {
@@ -92,12 +176,21 @@ struct VideoDetailView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .cardStyle()
                 }
-                Link(destination: video.watchURL) {
-                    Label("Watch on YouTube", systemImage: "play.rectangle.fill")
-                        .font(.headline)
-                        .foregroundColor(Color.brandLime)
+                HStack(spacing: 20) {
+                    Link(destination: video.watchURL) {
+                        Label("Watch on YouTube", systemImage: "play.rectangle.fill")
+                            .font(.headline)
+                            .foregroundColor(Color.brandLime)
+                    }
+                    .accessibilityLabel("Watch on YouTube")
+                    ShareLink(item: video.watchURL, subject: Text(video.title),
+                              message: Text("\(video.title) — via AI Tech Update")) {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                            .font(.headline)
+                            .foregroundColor(Color.brandLime)
+                    }
+                    .accessibilityLabel("Share this video")
                 }
-                .accessibilityLabel("Watch on YouTube")
                 if !moreLikeThis.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
                         SectionHeaderView(title: "More Like This")
@@ -114,8 +207,10 @@ struct VideoDetailView: View {
                 Spacer()
             }
             .padding()
+            .frame(maxWidth: 900, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .center)
         }
-        .background(Color.brandNavy)
+        .background(BrandBackground())
         .navigationTitle("Watch")
         .navigationBarTitleDisplayMode(.inline)
     }
