@@ -51,8 +51,16 @@ final class ScreenshotTests: XCTestCase {
         // The splash overlay sits on top for the first ~1.5 seconds.
         Thread.sleep(forTimeInterval: 2.5)
         let skip = app.buttons["Skip"]
-        if skip.waitForExistence(timeout: 5), skip.isHittable {
-            skip.tap()
+        guard skip.waitForExistence(timeout: 5) else { return }
+        // The walkthrough's Skip button can report as not hittable in the
+        // simulator even while it is on screen (run 6's log: the tab taps
+        // synthesized straight through the overlay and the walkthrough
+        // never moved), so do not gate on isHittable: try the element tap,
+        // then fall back to tapping where Skip sits (bottom-left).
+        skip.tap()
+        Thread.sleep(forTimeInterval: 1)
+        if skip.exists {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.93)).tap()
             Thread.sleep(forTimeInterval: 1.5)
         }
     }
@@ -60,6 +68,7 @@ final class ScreenshotTests: XCTestCase {
     func testCaptureAppStoreScreenshots() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-hasCompletedSetup", "YES"]
+        app.launchEnvironment["UITEST_SCREENSHOTS"] = "1"
         app.launch()
         dismissWalkthroughIfShown(app)
 
@@ -104,6 +113,7 @@ final class ScreenshotTests: XCTestCase {
     func testCapturePlayerScreenshot() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-hasCompletedSetup", "YES"]
+        app.launchEnvironment["UITEST_SCREENSHOTS"] = "1"
         app.launch()
         dismissWalkthroughIfShown(app)
 
