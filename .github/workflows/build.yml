@@ -13,6 +13,14 @@ jobs:
       - name: Check out the code
         uses: actions/checkout@v4
 
+      - name: Select the newest Xcode (prefer 27, fall back to 26)
+        run: |
+          XC=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XC" ]; then XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); fi
+          echo "Using $XC"
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+
       - name: Show Xcode version and project info
         run: |
           xcodebuild -version
