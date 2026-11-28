@@ -19,6 +19,11 @@
 		99A87D08B8614D009024F98D /* ChannelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E6F345221407F5DBEBA14DD /* ChannelView.swift */; };
 		F5EED0000000000000000002 /* FeedService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5EED0000000000000000001 /* FeedService.swift */; };
 		A0B1C2D3E4F5061728394A02 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0B1C2D3E4F5061728394A01 /* HomeView.swift */; };
+		6B6CBDD017FDC6583C9BF78F /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD9F4705807E1C8CC766CD1B /* OnboardingView.swift */; };
+		94BDCC8F4696A6C6C916B19E /* SplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BF3F03F1F257B60BF47FD08 /* SplashView.swift */; };
+		36DDE2FD9CDD064CDDF4E41F /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7233B64A0E76B3413A7928A /* SettingsView.swift */; };
+		0277E80FE313E08891DA7472 /* SupportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 566BA3E8E1F28FC57577DF20 /* SupportView.swift */; };
+		53E3C7B57F55EB809E3035BD /* MembershipStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A946F9787EB05AF24935662 /* MembershipStore.swift */; };
 		A6070B9CF28E71610AA267AE /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 59DAA59D477A91E75E0468AF /* Assets.xcassets */; };
 		9F1A2B3C4D5E6F708192A3B5 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9F1A2B3C4D5E6F708192A3B4 /* PrivacyInfo.xcprivacy */; };
 		D15EA5E00000000000000002 /* ScreenshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D15EA5E00000000000000003 /* ScreenshotTests.swift */; };
@@ -38,6 +43,11 @@
 		1E6F345221407F5DBEBA14DD /* ChannelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChannelView.swift; sourceTree = "<group>"; };
 		F5EED0000000000000000001 /* FeedService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedService.swift; sourceTree = "<group>"; };
 		A0B1C2D3E4F5061728394A01 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		AD9F4705807E1C8CC766CD1B /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		3BF3F03F1F257B60BF47FD08 /* SplashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplashView.swift; sourceTree = "<group>"; };
+		A7233B64A0E76B3413A7928A /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		566BA3E8E1F28FC57577DF20 /* SupportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportView.swift; sourceTree = "<group>"; };
+		7A946F9787EB05AF24935662 /* MembershipStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MembershipStore.swift; sourceTree = "<group>"; };
 		59DAA59D477A91E75E0468AF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		770C5B730A8FBE3C009C5372 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		9F1A2B3C4D5E6F708192A3B4 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -96,6 +106,11 @@
 				1E6F345221407F5DBEBA14DD /* ChannelView.swift */,
 				F5EED0000000000000000001 /* FeedService.swift */,
 				A0B1C2D3E4F5061728394A01 /* HomeView.swift */,
+				AD9F4705807E1C8CC766CD1B /* OnboardingView.swift */,
+				3BF3F03F1F257B60BF47FD08 /* SplashView.swift */,
+				A7233B64A0E76B3413A7928A /* SettingsView.swift */,
+				566BA3E8E1F28FC57577DF20 /* SupportView.swift */,
+				7A946F9787EB05AF24935662 /* MembershipStore.swift */,
 				59DAA59D477A91E75E0468AF /* Assets.xcassets */,
 				770C5B730A8FBE3C009C5372 /* Info.plist */,
 				9F1A2B3C4D5E6F708192A3B4 /* PrivacyInfo.xcprivacy */,
@@ -234,6 +249,11 @@
 			99A87D08B8614D009024F98D /* ChannelView.swift in Sources */,
 			F5EED0000000000000000002 /* FeedService.swift in Sources */,
 			A0B1C2D3E4F5061728394A02 /* HomeView.swift in Sources */,
+			6B6CBDD017FDC6583C9BF78F /* OnboardingView.swift in Sources */,
+			94BDCC8F4696A6C6C916B19E /* SplashView.swift in Sources */,
+				36DDE2FD9CDD064CDDF4E41F /* SettingsView.swift in Sources */,
+				0277E80FE313E08891DA7472 /* SupportView.swift in Sources */,
+				53E3C7B57F55EB809E3035BD /* MembershipStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -264,6 +284,7 @@
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				SUPPORTS_MACCATALYST = YES;
 			}; name = Debug; };
 		88A29AB70C762FCDF6D9A1D3 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -281,6 +302,7 @@
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				SUPPORTS_MACCATALYST = YES;
 			}; name = Release; };
 		331C5106741EE8E14B752D88 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -298,6 +320,7 @@
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				SUPPORTS_MACCATALYST = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -320,6 +343,7 @@
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				SUPPORTS_MACCATALYST = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -342,6 +366,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				SUPPORTS_MACCATALYST = YES;
 				TEST_TARGET_NAME = AITechUpdate;
 			}; name = Debug; };
 		D15EA5E0000000000000000D /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
@@ -360,6 +385,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				SUPPORTS_MACCATALYST = YES;
 				TEST_TARGET_NAME = AITechUpdate;
 			}; name = Release; };
 /* End XCBuildConfiguration section */
