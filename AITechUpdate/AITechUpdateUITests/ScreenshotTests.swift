@@ -43,10 +43,25 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// If the first-launch walkthrough is on screen, dismiss it with its
+    /// Skip button. (The launch argument alone proved unreliable in CI —
+    /// the walkthrough was still up on the Nov 28 runs — so the tests now
+    /// handle it directly.)
+    private func dismissWalkthroughIfShown(_ app: XCUIApplication) {
+        // The splash overlay sits on top for the first ~1.5 seconds.
+        Thread.sleep(forTimeInterval: 2.5)
+        let skip = app.buttons["Skip"]
+        if skip.waitForExistence(timeout: 5), skip.isHittable {
+            skip.tap()
+            Thread.sleep(forTimeInterval: 1.5)
+        }
+    }
+
     func testCaptureAppStoreScreenshots() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-hasCompletedSetup", "YES"]
         app.launch()
+        dismissWalkthroughIfShown(app)
 
         let tabBar = app.tabBars.firstMatch
         XCTAssertTrue(tabBar.waitForExistence(timeout: 20),
@@ -90,6 +105,7 @@ final class ScreenshotTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-hasCompletedSetup", "YES"]
         app.launch()
+        dismissWalkthroughIfShown(app)
 
         let tabBar = app.tabBars.firstMatch
         XCTAssertTrue(tabBar.waitForExistence(timeout: 20),
