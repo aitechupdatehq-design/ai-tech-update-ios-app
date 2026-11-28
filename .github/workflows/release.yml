@@ -4,6 +4,7 @@ name: Release to TestFlight
 # of a code push. The compile check stays in build.yml on every push.
 on:
   workflow_dispatch:
+
 jobs:
   release:
     name: Archive, sign and upload to TestFlight
@@ -11,6 +12,14 @@ jobs:
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
+
+      - name: Select the newest Xcode (27 preferred, 26 minimum for upload)
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XCODE_APP" ]; then XCODE_APP=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); fi
+          if [ -z "$XCODE_APP" ]; then echo "No Xcode 26 or 27 on this runner:"; ls /Applications; exit 1; fi
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
 
       - name: Install the App Store Connect API key
         env:
@@ -20,14 +29,6 @@ jobs:
           mkdir -p ~/private_keys ~/.appstoreconnect/private_keys
           printf '%s' "$API_PRIVATE_KEY" > ~/private_keys/AuthKey_${API_KEY_ID}.p8
           cp ~/private_keys/AuthKey_${API_KEY_ID}.p8 ~/.appstoreconnect/private_keys/AuthKey_${API_KEY_ID}.p8
-
-      - name: Select the newest Xcode (27 preferred, 26 minimum for upload)
-        run: |
-          XCODE_APP=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
-          if [ -z "$XCODE_APP" ]; then XCODE_APP=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); fi
-          if [ -z "$XCODE_APP" ]; then echo "No Xcode 26 or 27 on this runner:"; ls /Applications; exit 1; fi
-          sudo xcode-select -s "$XCODE_APP"
-          xcodebuild -version
 
       - name: Archive the app (automatic signing via the API key)
         env:
@@ -64,6 +65,42 @@ jobs:
             -authenticationKeyIssuerID "$API_ISSUER_ID" \
             | tee export.log
 
+      - name: Archive the Mac (Catalyst) app
+        env:
+          API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project AITechUpdate/AITechUpdate.xcodeproj \
+            -scheme AITechUpdate \
+            -destination 'generic/platform=macOS,variant=Mac Catalyst' \
+            -archivePath "$RUNNER_TEMP/AITechUpdateMac.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/private_keys/AuthKey_${API_KEY_ID}.p8" \
+            -authenticationKeyID "$API_KEY_ID" \
+            -authenticationKeyIssuerID "$API_ISSUER_ID" \
+            DEVELOPMENT_TEAM=UR8P8Z78X8 \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CODE_SIGN_ENTITLEMENTS=AITechUpdate/Mac.entitlements \
+            | tee archive-mac.log
+
+      - name: Export and upload the Mac app to App Store Connect
+        env:
+          API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/AITechUpdateMac.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export-mac" \
+            -exportOptionsPlist .github/ExportOptionsMac.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/private_keys/AuthKey_${API_KEY_ID}.p8" \
+            -authenticationKeyID "$API_KEY_ID" \
+            -authenticationKeyIssuerID "$API_ISSUER_ID" \
+            | tee export-mac.log
+
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -72,3 +109,5 @@ jobs:
           path: |
             archive.log
             export.log
+            archive-mac.log
+            export-mac.log

@@ -28,9 +28,21 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             | tee build.log
 
+      - name: Build the Mac (Catalyst) target (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project AITechUpdate/AITechUpdate.xcodeproj \
+            -target AITechUpdate \
+            -destination 'generic/platform=macOS,variant=Mac Catalyst' \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee build-mac.log
+
       - name: Keep the build log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: build-log
-          path: build.log
+          path: |
+            build.log
+            build-mac.log
