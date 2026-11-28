@@ -43,9 +43,34 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// If the first-launch walkthrough is on screen, dismiss it with its
+    /// Skip button. (The launch argument alone proved unreliable in CI —
+    /// the walkthrough was still up on the Nov 28 runs — so the tests now
+    /// handle it directly.)
+    private func dismissWalkthroughIfShown(_ app: XCUIApplication) {
+        // The splash overlay sits on top for the first ~1.5 seconds.
+        Thread.sleep(forTimeInterval: 2.5)
+        let skip = app.buttons["Skip"]
+        guard skip.waitForExistence(timeout: 5) else { return }
+        // The walkthrough's Skip button can report as not hittable in the
+        // simulator even while it is on screen (run 6's log: the tab taps
+        // synthesized straight through the overlay and the walkthrough
+        // never moved), so do not gate on isHittable: try the element tap,
+        // then fall back to tapping where Skip sits (bottom-left).
+        skip.tap()
+        Thread.sleep(forTimeInterval: 1)
+        if skip.exists {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.93)).tap()
+            Thread.sleep(forTimeInterval: 1.5)
+        }
+    }
+
     func testCaptureAppStoreScreenshots() throws {
         let app = XCUIApplication()
+        app.launchArguments += ["-hasCompletedSetup", "YES"]
+        app.launchEnvironment["UITEST_SCREENSHOTS"] = "1"
         app.launch()
+        dismissWalkthroughIfShown(app)
 
         let tabBar = app.tabBars.firstMatch
         XCTAssertTrue(tabBar.waitForExistence(timeout: 20),
@@ -78,5 +103,48 @@ final class ScreenshotTests: XCTestCase {
         card.tap()
         Thread.sleep(forTimeInterval: 2)
         capture(app, name: "04-detail")
+    }
+
+    /// Opens the first video on the Watch tab and captures the player, so a
+    /// run proves the YouTube embed actually loads in the app (thumbnail
+    /// and play button rendered by YouTube), then taps the player and
+    /// captures again to show it responding. Kept as its own test so a
+    /// player problem can never take the App Store set down with it.
+    func testCapturePlayerScreenshot() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-hasCompletedSetup", "YES"]
+        app.launchEnvironment["UITEST_SCREENSHOTS"] = "1"
+        app.launch()
+        dismissWalkthroughIfShown(app)
+
+        let tabBar = app.tabBars.firstMatch
+        XCTAssertTrue(tabBar.waitForExistence(timeout: 20),
+                      "Tab bar never appeared after launch")
+        Thread.sleep(forTimeInterval: 2)
+
+        tabBar.buttons["Watch"].tap()
+        Thread.sleep(forTimeInterval: 3)
+
+        // Video cards combine into one accessibility element labelled
+        // "<title>. Published <date>. Duration ..." — "Published" is the
+        // marker (article cards use "Label:" instead).
+        let card = app.buttons
+            .matching(NSPredicate(format: "label CONTAINS %@", "Published"))
+            .firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10),
+                      "No video card found on the Watch tab")
+        if !card.isHittable {
+            app.swipeUp()
+        }
+        card.tap()
+        // Give the embed time to load YouTube's player page.
+        Thread.sleep(forTimeInterval: 6)
+        capture(app, name: "05-player")
+
+        // Tap the middle of the player (top area of the detail screen) to
+        // start playback, then capture whatever state it reaches.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.22)).tap()
+        Thread.sleep(forTimeInterval: 4)
+        capture(app, name: "06-playing")
     }
 }
