@@ -45,6 +45,7 @@ final class ScreenshotTests: XCTestCase {
 
     func testCaptureAppStoreScreenshots() throws {
         let app = XCUIApplication()
+        app.launchArguments += ["-hasCompletedSetup", "YES"]
         app.launch()
 
         let tabBar = app.tabBars.firstMatch
@@ -87,6 +88,7 @@ final class ScreenshotTests: XCTestCase {
     /// player problem can never take the App Store set down with it.
     func testCapturePlayerScreenshot() throws {
         let app = XCUIApplication()
+        app.launchArguments += ["-hasCompletedSetup", "YES"]
         app.launch()
 
         let tabBar = app.tabBars.firstMatch
