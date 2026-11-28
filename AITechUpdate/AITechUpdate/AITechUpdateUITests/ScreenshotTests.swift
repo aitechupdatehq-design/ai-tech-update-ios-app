@@ -19,10 +19,28 @@ final class ScreenshotTests: XCTestCase {
     }
 
     private func capture(_ app: XCUIApplication, name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        let shot = app.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+        // Deterministic route: also write the PNG straight to the folder
+        // the workflow passes in (TEST_RUNNER_SCREENSHOT_DIR), so the
+        // screenshots exist as plain files even if xcresult attachment
+        // export finds nothing. Never fail the test over a write error.
+        if let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"],
+           !dir.isEmpty {
+            let folder = URL(fileURLWithPath: dir)
+            let url = folder.appendingPathComponent(name + ".png")
+            do {
+                try FileManager.default.createDirectory(
+                    at: folder, withIntermediateDirectories: true)
+                try shot.pngRepresentation.write(to: url)
+                print("Wrote screenshot file: \(url.path)")
+            } catch {
+                print("Screenshot file write failed for \(name): \(error)")
+            }
+        }
     }
 
     func testCaptureAppStoreScreenshots() throws {
