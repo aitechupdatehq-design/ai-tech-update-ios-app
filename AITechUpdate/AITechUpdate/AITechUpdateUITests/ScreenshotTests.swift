@@ -1,0 +1,64 @@
+import XCTest
+
+/// App Store screenshot capture for AI Tech Update.
+///
+/// Driven by the "Screenshots" GitHub Actions workflow (.github/workflows/
+/// screenshots.yml) on an iPhone 16 Pro Max simulator — 1320 x 2868 px,
+/// the 6.9" size App Store Connect asks for. Each screen is saved as a
+/// named XCTAttachment in the .xcresult bundle; the workflow exports the
+/// attachments and renames them to 01-home.png, 02-videos.png, etc.
+///
+/// The app is feed-first with a bundled fallback, so every screen renders
+/// real story content with or without network access.
+final class ScreenshotTests: XCTestCase {
+
+    override func setUpWithError() throws {
+        // Stop at the first failure so a broken run never produces a
+        // half-set of screenshots that look complete.
+        continueAfterFailure = false
+    }
+
+    private func capture(_ app: XCUIApplication, name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    func testCaptureAppStoreScreenshots() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        let tabBar = app.tabBars.firstMatch
+        XCTAssertTrue(tabBar.waitForExistence(timeout: 20),
+                      "Tab bar never appeared after launch")
+        // Let the live feed (or the bundled fallback) settle on screen.
+        Thread.sleep(forTimeInterval: 3)
+        capture(app, name: "01-home")
+
+        tabBar.buttons["Watch"].tap()
+        Thread.sleep(forTimeInterval: 3)
+        capture(app, name: "02-videos")
+
+        tabBar.buttons["Read"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        capture(app, name: "03-articles")
+
+        // Article cards combine their contents into one accessibility
+        // element labelled "<title>. Label: <label>. <byline>" — that
+        // "Label:" marker is unique to the cards (the category chips and
+        // tab bar never contain it), so this reliably finds the first
+        // article without depending on any story's exact title.
+        let card = app.buttons
+            .matching(NSPredicate(format: "label CONTAINS %@", "Label:"))
+            .firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10),
+                      "No article card found on the Read tab")
+        if !card.isHittable {
+            app.swipeUp()
+        }
+        card.tap()
+        Thread.sleep(forTimeInterval: 2)
+        capture(app, name: "04-detail")
+    }
+}
