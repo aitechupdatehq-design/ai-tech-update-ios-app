@@ -59,7 +59,13 @@ jobs:
           xcrun simctl ui "$UDID" appearance dark || true
 
       - name: Run the screenshot UI test
+        env:
+          # The test writes its PNGs straight into this folder (it reads
+          # the variable as SCREENSHOT_DIR), so no xcresult export is
+          # needed to recover them.
+          TEST_RUNNER_SCREENSHOT_DIR: ${{ github.workspace }}/app-screenshots
         run: |
+          mkdir -p app-screenshots
           set -o pipefail
           xcodebuild test \
             -project AITechUpdate/AITechUpdate.xcodeproj \
