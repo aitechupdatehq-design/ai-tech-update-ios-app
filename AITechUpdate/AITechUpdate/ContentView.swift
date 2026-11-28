@@ -11,6 +11,14 @@ struct ContentView: View {
     @AppStorage("textSize") private var textSize = "system"
     @State private var showSplash = true
 
+    /// True only when the screenshot UI tests launch the app (they set
+    /// UITEST_SCREENSHOTS in the launch environment). Skips the splash and
+    /// the first-launch walkthrough so captures show the real tabs. Has no
+    /// effect in normal use — nothing sets that variable outside the tests.
+    private var isScreenshotRun: Bool {
+        ProcessInfo.processInfo.environment["UITEST_SCREENSHOTS"] != nil
+    }
+
     private var dynamicTypeSize: DynamicTypeSize? {
         switch textSize {
         case "small": return .small
@@ -50,13 +58,13 @@ struct ContentView: View {
             .environmentObject(store)
             .environmentObject(membership)
 
-            if !hasCompletedSetup && !showSplash {
+            if !hasCompletedSetup && !showSplash && !isScreenshotRun {
                 OnboardingView()
                     .transition(.opacity)
                     .zIndex(1)
             }
 
-            if showSplash {
+            if showSplash && !isScreenshotRun {
                 SplashView {
                     withAnimation(.easeInOut(duration: 0.35)) {
                         showSplash = false
