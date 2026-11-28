@@ -5,143 +5,70 @@ watch the channel's videos in-app, read its written articles, and reach the
 channel, website, and support links. AI Tech Update content only — no other
 channels' videos anywhere in the app.
 
+**Build 8** — the Liquid Glass update (November 28, 2026).
+
 ## What is inside
 
+- **Splash + setup walkthrough** — a branded launch splash, then a short
+  four-step walkthrough on first run (replayable any time from the About tab
+  or Settings).
 - **Home tab** — the brand header, a **Recent** section with filter chips
-  (All / Apple / AI / Rumours / Shorts) that filter in place, a Shorts rail,
-  and the latest articles.
-- **Watch tab** — the channel's videos, newest first. Unfiltered, Shorts get
-  their own vertical rail and full-length videos list below; search and the
-  category chips (News, Launches, Rumours, iPhone, Mac, Apple Home, AI,
-  Software) switch to a single results list. Tap a video to play it in-app
-  (YouTube embed), read its matching article, and browse "More Like This".
+  (All / Apple / AI / Rumours / Shorts), a Shorts rail, and the latest
+  articles. Pull to refresh.
+- **Watch tab** — the channel's videos, newest first, with search and
+  category chips. Tap a video to **play it in-app** (YouTube embed) and
+  **send it to an Apple TV with AirPlay**, read its matching article, share
+  it, and browse "More Like This".
 - **Read tab** — the channel's written articles in a reader view, each with
   its confirmed / reported / rumour label shown on the card before you open
   it. Search and filter by category.
-- **About tab** — Subscribe and channel links, the website, the PayPal
-  support link, and a plain-language explainer of how stories are labelled.
-- **Branding** — dark navy `#08142A`, lime-green accents, festive holiday
-  touches (deep red / warm green / gold, a string-lights strip in the
-  header), the chip logo drawn in code, and the tagline "no hype, no fluff".
-  Polished cards throughout, Dynamic Type text, VoiceOver labels on cards,
-  images and controls, and empty states for fruitless searches.
+- **About tab** — Subscribe and channel links, the website, support, and a
+  plain-language explainer of how stories are labelled.
+- **Settings tab** — autoplay on/off, festive lights on/off, text size,
+  refresh-on-launch, a manual "refresh stories now", story count and feed
+  status, membership status, and app/channel info. Every control works.
+- **Support the channel** — the Support screen offers **AI Tech Update
+  Plus** (auto-renewable subscription, StoreKit 2) and one-time donations
+  via PayPal or card / Apple Pay.
+- **Design** — Apple's Liquid Glass design language on iOS 26+ (glass cards,
+  badges, chips and buttons, a tab bar that minimizes on scroll), with the
+  previous polished navy look as the fallback on earlier systems. Brand:
+  dark navy `#08142A`, lime-green accents, festive holiday touches, the chip
+  logo, and the tagline "no hype, no fluff".
+- **iPad** — two-column card grids and a centred, readable text column.
+- **Mac** — the same app builds for Mac via Mac Catalyst and uploads to the
+  same App Store Connect record.
 
-## Updated Nov 21, 2026 — content refresh + full overhaul
+## Content
 
-**Content brought current (52 videos, 22 articles):**
+Stories come from the channel's single content feed — the app fetches the
+live feed from the public `ai-tech-update-content` repo
+(`content.json`) and falls back to its bundled stories when offline, so the
+app and the website never drift apart.
 
-- Added the Nov 13, 2026 launch video "HomeView + Apple TV 4K On Sale
-  Today — Both $429 CAD" and its companion Short (HomeView security-camera
-  code story).
-- Added both Nov 18, 2026 Shorts: the Las Vegas Grand Prix Apple TV Short
-  and the iPhone Duo Self Service Repair Short.
-- Added everything else published Nov 4–8, 2026 that was missing: the
-  iOS 27.3 beta video, the three iPhone Duo Shorts, and the Ternus returns,
-  StandBy, Duo owner survey, HomeView chatbot code, and Duo 100k apps
-  Shorts. (The iPad mini OLED Short was already in.) Videos whose exact
-  YouTube titles weren't on record carry short descriptive titles.
-- Added the six website-only stories published since Nov 4 as articles:
-  F1 ACADEMY on Apple TV (Nov 19), the 2026 App Store Award finalists
-  (Nov 18), the Las Vegas Grand Prix streaming story (Nov 17), Keke
-  Palmer's Podcasts Show of the Year (Nov 17), the Apple Health AI Usage
-  Study (Nov 15), and Apple TV's Sign Language feature (Nov 10). They have
-  no matching video, so they stand alone in the Read tab.
-- Durations for the Nov 21 video additions are approximate where no YouTube
-  API figure was recorded; everything else is as published.
+## Project facts
 
-**Code overhaul (same project, bundle ID and icon — no structural breakage):**
+- Bundle ID `com.aitechupdate.app`, minimum iOS 17.0, iPhone + iPad + Mac
+  (Catalyst).
+- Xcode project: `AITechUpdate/AITechUpdate.xcodeproj`.
+- Signing is automatic via an App Store Connect API key held in GitHub
+  secrets — no certificates or profiles are stored in this repo.
 
-- New **Home tab** (above) and a four-tab bar: Home / Watch / Read / About.
-- New shared design system in `Theme.swift`: card style with rounded
-  corners and soft shadows, section headers, colour-coded label badges,
-  festive palette colours and the lights strip.
-- Watch and Read rebuilt from plain lists to card layouts with search,
-  filters, Shorts rail, and empty states; the video page gained a 16:9
-  player, its article excerpt with a link into the reader, and a
-  "More Like This" rail; the reader gained the label badge and cleaner
-  typography.
-- Data safety: video and article URLs are built without force-unwraps on
-  the data, and every list degrades to a friendly empty state instead of
-  a blank screen.
-- New **shared content feed** wiring (`FeedService.swift`) — see below.
+## Workflows (GitHub Actions)
 
-## Content feed — website and app in sync
+- **Build iOS App** (`build.yml`) — unsigned compile check (iOS + Mac
+  Catalyst) on every push.
+- **Release to TestFlight** (`release.yml`) — manual dispatch; archives,
+  signs, and uploads the iOS build (and the Mac build) to App Store
+  Connect. The build number is the workflow run number.
+- **Direct Install (Ad Hoc)** (`adhoc.yml`) — manual dispatch; builds an
+  ad-hoc-signed `.ipa` for the team's registered devices, for direct
+  install outside TestFlight.
+- **Screenshots** (`screenshots.yml`) — manual dispatch; captures the App
+  Store screenshot set on a simulator.
 
-The app and the website are being moved onto one shared feed,
-`content.json`, so a story published once appears in both:
+## Labelling
 
-- The app fetches the feed from a single constant, `FeedConfig.contentFeedURL`
-  in `FeedService.swift`. **That URL is a placeholder until feed hosting is
-  switched on** — today it returns nothing usable, by design.
-- Order of trust on launch: bundled data → last cached feed on the device
-  (Application Support) → fresh fetch. When a fetch succeeds, the feed
-  drives the lists; when it fails, times out, or is empty, the app keeps
-  whatever it already has. The app always works offline and pre-hosting.
-- The bundled `VideoData.swift` / `ArticleData.swift` remain the permanent
-  fallback and are not removed. To refresh them by hand, replace the arrays
-  with a fresh channel listing and fresh article exports.
-
-## Data — read this before judging freshness
-
-Videos and articles are **bundled snapshots, refreshed by the feed when it
-is live**:
-
-- Videos: 52 videos — the channel listing fetched via the channel's YouTube
-  connector on Nov 4, 2026 (39 videos, durations from the YouTube Data API),
-  plus the 13 uploads of Nov 4–18, 2026 added on Nov 21, 2026.
-- Articles: 22 full article texts from the channel website (16 from
-  Nov 4, 2026, plus the six website stories of Nov 10–19, 2026).
-
-## Open it in Xcode (on a Mac)
-
-1. Copy this folder to a Mac with Xcode installed (Xcode 15 or later,
-   iOS 17 SDK or later).
-2. Open `AITechUpdate/AITechUpdate.xcodeproj` in Xcode.
-3. Select the `AITechUpdate` scheme and an iPhone simulator (or your iPhone).
-4. Press Run. No API key, account, or extra setup is needed — video playback
-   uses standard YouTube embeds and article text is bundled.
-
-## Signing and running on your own iPhone
-
-1. In Xcode, select the `AITechUpdate` target, then **Signing & Capabilities**.
-2. Tick **Automatically manage signing** and choose your development team
-   (your personal Apple ID works for running on your own devices; no paid
-   membership is needed for that).
-3. The bundle identifier is `com.aitechupdate.app` — change it in the target
-   settings if that identifier is already taken or you prefer your own.
-4. Connect your iPhone, select it as the run destination, and press Run.
-   Xcode may ask you to trust the developer certificate on the phone under
-   Settings → General → VPN & Device Management.
-
-## Submitting to the App Store (optional, needs a paid membership)
-
-1. Enrol in the Apple Developer Program (paid membership).
-2. In Xcode, set the development team to your organisation team and create
-   an App Store Connect record for the app (same bundle identifier).
-3. Product → Archive, then Distribute App → App Store Connect.
-4. Complete the App Store Connect listing (screenshots, description,
-   privacy policy URL, age rating) and submit for review.
-
-## Honest App Store review caveat
-
-An app that only wraps web content can be rejected for minimum
-functionality. This app is built as native SwiftUI — native lists, search,
-filters, a native reader, and an embedded player — not a bare web view
-around the channel website. That is a stronger position than a web wrapper,
-but **review is Apple's decision and approval is not guaranteed**. If a
-reviewer asks for more native functionality, the natural additions are
-favourites, watch history, or notifications for new uploads.
-
-## Limitations of this build
-
-- Built and checked on a Linux machine, not a Mac: the project structure,
-  file references, bundled data, and icon assets were verified here, and
-  every Swift file passed a syntax-structure pass (balanced braces,
-  parentheses and brackets, unique content IDs, all cross-references
-  resolving), but **the project has not been compiled for iOS or run** —
-  the first Xcode build on a Mac is the real compile test.
-- Video playback inside the app needs a network connection and YouTube's
-  embed player; playback was not tested on a device here.
-- The content feed URL is a placeholder (see above); until hosting is live
-  the app runs on its bundled/cached data.
-- No push notifications, no favourites, no watch history in this version.
+Stories are labelled **Confirmed** (announced by the company), **Reported**
+(credible reporting, not announced), or **Rumour** — the channel's
+"no hype, no fluff" promise, applied in the app exactly as on the channel.
