@@ -1,0 +1,77 @@
+name: Direct Install (Ad Hoc)
+
+# Manual only. Builds an ad hoc .ipa signed for the devices registered on
+# the team (Andrew's iPhone 18 Pro), for direct install outside TestFlight.
+# Nothing here uploads to App Store Connect.
+on:
+  workflow_dispatch:
+
+jobs:
+  adhoc:
+    name: Archive, sign and export ad hoc IPA
+    runs-on: macos-15
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Select the newest Xcode (27 preferred, 26 fallback)
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XCODE_APP" ]; then XCODE_APP=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); fi
+          if [ -z "$XCODE_APP" ]; then echo "No Xcode 26 or 27 on this runner:"; ls /Applications; exit 1; fi
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+
+      - name: Install the App Store Connect API key
+        env:
+          API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          API_PRIVATE_KEY: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/private_keys ~/.appstoreconnect/private_keys
+          printf '%s' "$API_PRIVATE_KEY" > ~/private_keys/AuthKey_${API_KEY_ID}.p8
+          cp ~/private_keys/AuthKey_${API_KEY_ID}.p8 ~/.appstoreconnect/private_keys/AuthKey_${API_KEY_ID}.p8
+
+      - name: Archive the app (automatic signing via the API key)
+        env:
+          API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project AITechUpdate/AITechUpdate.xcodeproj \
+            -scheme AITechUpdate \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/AITechUpdate.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/private_keys/AuthKey_${API_KEY_ID}.p8" \
+            -authenticationKeyID "$API_KEY_ID" \
+            -authenticationKeyIssuerID "$API_ISSUER_ID" \
+            DEVELOPMENT_TEAM=UR8P8Z78X8 \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            | tee archive.log
+
+      - name: Export the ad hoc IPA
+        env:
+          API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/AITechUpdate.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist .github/ExportOptionsAdHoc.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/private_keys/AuthKey_${API_KEY_ID}.p8" \
+            -authenticationKeyID "$API_KEY_ID" \
+            -authenticationKeyIssuerID "$API_ISSUER_ID" \
+            | tee export.log
+          ls -la "$RUNNER_TEMP/export"
+
+      - name: Upload the IPA as a run artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AITechUpdate-adhoc-ipa
+          path: |
+            ${{ runner.temp }}/export/*.ipa
+            archive.log
+            export.log
