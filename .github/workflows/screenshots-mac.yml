@@ -1,0 +1,102 @@
+name: Screenshots Mac
+
+# Manual only: captures macOS App Store screenshots (1440x900) of the
+# Mac Catalyst app for App Store Connect. Run from the Actions tab.
+# Method: build the Catalyst app, launch it with the screenshot bypass
+# (UITEST_SCREENSHOTS env + -hasCompletedSetup argument), size the
+# window to an accepted App Store size via AppleScript, region-capture
+# the window with screencapture.
+on:
+  workflow_dispatch:
+
+jobs:
+  screenshots-mac:
+    name: Capture macOS screenshots (Mac Catalyst)
+    runs-on: macos-15
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Select the newest Xcode (27 preferred, 26 minimum)
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XCODE_APP" ]; then XCODE_APP=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); fi
+          if [ -z "$XCODE_APP" ]; then echo "No Xcode 26 or 27 on this runner:"; ls /Applications; exit 1; fi
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+
+      - name: Build the Mac Catalyst app
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project AITechUpdate/AITechUpdate.xcodeproj \
+            -scheme AITechUpdate \
+            -destination "platform=macOS,variant=Mac Catalyst" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO | tee build.log
+
+      - name: Launch the app and capture the window
+        run: |
+          APP_PATH=$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name "AITechUpdate.app" -maxdepth 3 | head -1)
+          echo "App: $APP_PATH"
+          open "$APP_PATH" --env UITEST_SCREENSHOTS=1 --args -hasCompletedSetup YES
+          sleep 12
+          mkdir -p app-screenshots-mac
+          # Size and position the window to an accepted App Store size.
+          osascript <<'OSA' || true
+          tell application "System Events"
+            tell process "AITechUpdate"
+              set position of window 1 to {60, 60}
+              set size of window 1 to {1440, 900}
+            end tell
+          end tell
+          OSA
+          sleep 2
+          BOUNDS=$(osascript <<'OSA'
+          tell application "System Events"
+            tell process "AITechUpdate"
+              set p to position of window 1
+              set s to size of window 1
+              return (item 1 of p as text) & "," & (item 2 of p as text) & "," & (item 1 of s as text) & "," & (item 2 of s as text)
+            end tell
+          end tell
+          OSA
+          )
+          echo "Window bounds (x,y,w,h): $BOUNDS"
+          X=$(echo "$BOUNDS" | cut -d, -f1); Y=$(echo "$BOUNDS" | cut -d, -f2)
+          W=$(echo "$BOUNDS" | cut -d, -f3); H=$(echo "$BOUNDS" | cut -d, -f4)
+          screencapture -x -R"$X,$Y,$W,$H" app-screenshots-mac/01-home.png
+          ls -la app-screenshots-mac
+
+      - name: Normalize and verify dimensions (1440x900)
+        run: |
+          for f in app-screenshots-mac/*.png; do
+            [ -e "$f" ] || continue
+            W=$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}')
+            H=$(sips -g pixelHeight "$f" | awk '/pixelHeight/{print $2}')
+            echo "$f: ${W}x${H}"
+            if [ "$W" != "1440" ] || [ "$H" != "900" ]; then
+              echo "Normalizing $f to 1440x900"
+              sips -z 900 1440 "$f" --out "$f" >/dev/null
+              W=$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}')
+              H=$(sips -g pixelHeight "$f" | awk '/pixelHeight/{print $2}')
+              echo "$f after normalize: ${W}x${H}"
+            fi
+            if [ "$W" != "1440" ] || [ "$H" != "900" ]; then
+              echo "::error::$f is ${W}x${H}, expected 1440x900"
+              exit 1
+            fi
+          done
+          COUNT=$(ls app-screenshots-mac/*.png 2>/dev/null | wc -l | tr -d ' ')
+          echo "Screenshot count: $COUNT"
+          if [ "$COUNT" -lt 1 ]; then echo "::error::No screenshots captured."; exit 1; fi
+
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-store-screenshots-mac
+          path: |
+            app-screenshots-mac/
+            build.log
+          if-no-files-found: warn
