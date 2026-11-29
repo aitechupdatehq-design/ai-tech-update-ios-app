@@ -27,7 +27,29 @@
 		A6070B9CF28E71610AA267AE /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 59DAA59D477A91E75E0468AF /* Assets.xcassets */; };
 		9F1A2B3C4D5E6F708192A3B5 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9F1A2B3C4D5E6F708192A3B4 /* PrivacyInfo.xcprivacy */; };
 		D15EA5E00000000000000002 /* ScreenshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D15EA5E00000000000000003 /* ScreenshotTests.swift */; };
+		4C57FC96731A40FCA7C15A00 /* Localizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F6B7A6C752140E399D926DD /* Localizer.swift */; };
+		C4D730142C2346BBAEF4CD16 /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 231A5B196BF84EBAA4A7F4D6 /* SearchView.swift */; };
+		5EFDB18B4FB84D23BCEF869A /* BookmarksStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F49650CD565B43739D61AB7B /* BookmarksStore.swift */; };
+		49253FE0D4954F6D91FC21F5 /* NotificationsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 872C91251202490DAD567816 /* NotificationsManager.swift */; };
+		2C33A432370D4B30A3469BC5 /* SharedData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9632A134AD084F84965CE8FE /* SharedData.swift */; };
+		B59120F84574469AB8CF9F2A /* SharedData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9632A134AD084F84965CE8FE /* SharedData.swift */; };
+		CCB3F077B869419E99681976 /* AITechUpdateWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 010A166201224423BA195FE1 /* AITechUpdateWidget.swift */; };
+		7F858D3E0D4847DC96555D5F /* AITechUpdateWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 5C22131837654C3EA6AF2330 /* AITechUpdateWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		DF3F2A67F7064133B6C56F71 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				7F858D3E0D4847DC96555D5F /* AITechUpdateWidget.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		2029A639DD8022543C17416B /* AITechUpdate.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AITechUpdate.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -53,6 +75,16 @@
 		9F1A2B3C4D5E6F708192A3B4 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		D15EA5E00000000000000003 /* ScreenshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotTests.swift; sourceTree = "<group>"; };
 		D15EA5E00000000000000004 /* AITechUpdateUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AITechUpdateUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8F6B7A6C752140E399D926DD /* Localizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localizer.swift; sourceTree = "<group>"; };
+		231A5B196BF84EBAA4A7F4D6 /* SearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
+		F49650CD565B43739D61AB7B /* BookmarksStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarksStore.swift; sourceTree = "<group>"; };
+		872C91251202490DAD567816 /* NotificationsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationsManager.swift; sourceTree = "<group>"; };
+		9632A134AD084F84965CE8FE /* SharedData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedData.swift; sourceTree = "<group>"; };
+		287DEA5821214BDEA472D45F /* AITechUpdate.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AITechUpdate.entitlements; sourceTree = "<group>"; };
+		010A166201224423BA195FE1 /* AITechUpdateWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AITechUpdateWidget.swift; sourceTree = "<group>"; };
+		39912F6BB14948A2BAB96008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A164297CDCB64238BB88FD89 /* AITechUpdateWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AITechUpdateWidget.entitlements; sourceTree = "<group>"; };
+		5C22131837654C3EA6AF2330 /* AITechUpdateWidget.appex */ = {isa = PBXFileReference; explicitFileType = wrapper.app-extension; includeInIndex = 0; path = AITechUpdateWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -70,6 +102,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+
+		440A19B3F7E54676A28343D6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXContainerItemProxy section */
@@ -80,6 +120,14 @@
 			remoteGlobalIDString = 16296706F4E8AD54D17A77BA;
 			remoteInfo = AITechUpdate;
 		};
+
+		7B08FCC2E80A444B824D074C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1E3567CA237B94CC0DFF8059 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0860608ED7A748088985362B;
+			remoteInfo = AITechUpdateWidget;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXTargetDependency section */
@@ -87,6 +135,12 @@
 			isa = PBXTargetDependency;
 			target = 16296706F4E8AD54D17A77BA /* AITechUpdate */;
 			targetProxy = D15EA5E00000000000000009 /* PBXContainerItemProxy */;
+		};
+
+		0AE205A6081949DC9B4F9F4D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0860608ED7A748088985362B /* AITechUpdateWidget */;
+			targetProxy = 7B08FCC2E80A444B824D074C /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -111,10 +165,17 @@
 				A7233B64A0E76B3413A7928A /* SettingsView.swift */,
 				566BA3E8E1F28FC57577DF20 /* SupportView.swift */,
 				7A946F9787EB05AF24935662 /* MembershipStore.swift */,
+				8F6B7A6C752140E399D926DD /* Localizer.swift */,
+				231A5B196BF84EBAA4A7F4D6 /* SearchView.swift */,
+				F49650CD565B43739D61AB7B /* BookmarksStore.swift */,
+				872C91251202490DAD567816 /* NotificationsManager.swift */,
+				9632A134AD084F84965CE8FE /* SharedData.swift */,
 				59DAA59D477A91E75E0468AF /* Assets.xcassets */,
 				770C5B730A8FBE3C009C5372 /* Info.plist */,
 				9F1A2B3C4D5E6F708192A3B4 /* PrivacyInfo.xcprivacy */,
+				287DEA5821214BDEA472D45F /* AITechUpdate.entitlements */,
 				D15EA5E00000000000000005 /* AITechUpdateUITests */,
+				F6B2577C4EA84617A20A3315 /* AITechUpdateWidget */,
 				2F3A6B1E78F896718625FF06 /* Products */,
 			);
 			name = AITechUpdate;
@@ -126,6 +187,7 @@
 			children = (
 				2029A639DD8022543C17416B /* AITechUpdate.app */,
 				D15EA5E00000000000000004 /* AITechUpdateUITests.xctest */,
+				5C22131837654C3EA6AF2330 /* AITechUpdateWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -138,6 +200,17 @@
 			path = AITechUpdateUITests;
 			sourceTree = "<group>";
 		};
+
+		F6B2577C4EA84617A20A3315 /* AITechUpdateWidget */ = {
+			isa = PBXGroup;
+			children = (
+				010A166201224423BA195FE1 /* AITechUpdateWidget.swift */,
+				39912F6BB14948A2BAB96008 /* Info.plist */,
+				A164297CDCB64238BB88FD89 /* AITechUpdateWidget.entitlements */,
+			);
+			path = AITechUpdateWidget;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -148,10 +221,12 @@
 				7A70D71C385290AF96BF1031 /* Sources */,
 				424153ED3CD079DB4DB459AF /* Frameworks */,
 				285BB1C1430063331E9F5DD0 /* Resources */,
+				DF3F2A67F7064133B6C56F71 /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				0AE205A6081949DC9B4F9F4D /* PBXTargetDependency */,
 			);
 			name = AITechUpdate;
 			productName = AITechUpdate;
@@ -176,6 +251,24 @@
 			productReference = D15EA5E00000000000000004 /* AITechUpdateUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+
+		0860608ED7A748088985362B /* AITechUpdateWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6A19391B439D4C0F8E48B561 /* Build configuration list for PBXNativeTarget "AITechUpdateWidget" */;
+			buildPhases = (
+				C99B02B78A2B49C4ACC1CA70 /* Sources */,
+				440A19B3F7E54676A28343D6 /* Frameworks */,
+				1F74F202FFAD4C14A541F897 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AITechUpdateWidget;
+			productName = AITechUpdateWidget;
+			productReference = 5C22131837654C3EA6AF2330 /* AITechUpdateWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -191,6 +284,9 @@
 					D15EA5E00000000000000001 = {
 						CreatedOnToolsVersion = 15.0;
 						TestTargetID = 16296706F4E8AD54D17A77BA;
+					};
+					0860608ED7A748088985362B = {
+						CreatedOnToolsVersion = 15.0;
 					};
 				};
 			};
@@ -209,6 +305,7 @@
 			targets = (
 				16296706F4E8AD54D17A77BA /* AITechUpdate */,
 				D15EA5E00000000000000001 /* AITechUpdateUITests */,
+				0860608ED7A748088985362B /* AITechUpdateWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -224,6 +321,14 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		D15EA5E00000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+
+		1F74F202FFAD4C14A541F897 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -254,6 +359,11 @@
 				36DDE2FD9CDD064CDDF4E41F /* SettingsView.swift in Sources */,
 				0277E80FE313E08891DA7472 /* SupportView.swift in Sources */,
 				53E3C7B57F55EB809E3035BD /* MembershipStore.swift in Sources */,
+				4C57FC96731A40FCA7C15A00 /* Localizer.swift in Sources */,
+				C4D730142C2346BBAEF4CD16 /* SearchView.swift in Sources */,
+				5EFDB18B4FB84D23BCEF869A /* BookmarksStore.swift in Sources */,
+				49253FE0D4954F6D91FC21F5 /* NotificationsManager.swift in Sources */,
+				2C33A432370D4B30A3469BC5 /* SharedData.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -262,6 +372,16 @@
 			buildActionMask = 2147483647;
 			files = (
 				D15EA5E00000000000000002 /* ScreenshotTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+
+		C99B02B78A2B49C4ACC1CA70 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CCB3F077B869419E99681976 /* AITechUpdateWidget.swift in Sources */,
+				B59120F84574469AB8CF9F2A /* SharedData.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -277,7 +397,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMBED_LIBRARIES_WITH_INSTALL = YES;
@@ -295,7 +415,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMBED_LIBRARIES_WITH_INSTALL = YES;
@@ -313,7 +433,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMBED_LIBRARIES_WITH_INSTALL = YES;
@@ -323,6 +443,8 @@
 				SUPPORTS_MACCATALYST = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				CODE_SIGN_ENTITLEMENTS = AITechUpdate/AITechUpdate.entitlements;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "AITechUpdate/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
@@ -336,7 +458,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMBED_LIBRARIES_WITH_INSTALL = YES;
@@ -346,6 +468,8 @@
 				SUPPORTS_MACCATALYST = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				CODE_SIGN_ENTITLEMENTS = AITechUpdate/AITechUpdate.entitlements;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "AITechUpdate/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
@@ -361,7 +485,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -380,13 +504,48 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				SUPPORTS_MACCATALYST = YES;
 				TEST_TARGET_NAME = AITechUpdate;
+			}; name = Release; };
+
+		A6BA851F155F49DF839BC48C /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = AITechUpdateWidget/AITechUpdateWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AITechUpdateWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTS_MACCATALYST = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			}; name = Debug; };
+		5F010F1E1E344A5083BC5A6A /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = AITechUpdateWidget/AITechUpdateWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AITechUpdateWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTS_MACCATALYST = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			}; name = Release; };
 /* End XCBuildConfiguration section */
 
@@ -414,6 +573,16 @@
 			buildConfigurations = (
 				D15EA5E0000000000000000C /* Debug */,
 				D15EA5E0000000000000000D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+
+		6A19391B439D4C0F8E48B561 /* Build configuration list for PBXNativeTarget "AITechUpdateWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A6BA851F155F49DF839BC48C /* Debug */,
+				5F010F1E1E344A5083BC5A6A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
