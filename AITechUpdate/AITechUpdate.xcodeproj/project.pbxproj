@@ -31,6 +31,7 @@
 		C4D730142C2346BBAEF4CD16 /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 231A5B196BF84EBAA4A7F4D6 /* SearchView.swift */; };
 		5EFDB18B4FB84D23BCEF869A /* BookmarksStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F49650CD565B43739D61AB7B /* BookmarksStore.swift */; };
 		49253FE0D4954F6D91FC21F5 /* NotificationsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 872C91251202490DAD567816 /* NotificationsManager.swift */; };
+		4CC042554DA030CAD31CAADB /* AppIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9336B2C1435AB9E73E236CEB /* AppIntents.swift */; };
 		2C33A432370D4B30A3469BC5 /* SharedData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9632A134AD084F84965CE8FE /* SharedData.swift */; };
 		B59120F84574469AB8CF9F2A /* SharedData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9632A134AD084F84965CE8FE /* SharedData.swift */; };
 		CCB3F077B869419E99681976 /* AITechUpdateWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 010A166201224423BA195FE1 /* AITechUpdateWidget.swift */; };
@@ -80,6 +81,7 @@
 		F49650CD565B43739D61AB7B /* BookmarksStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarksStore.swift; sourceTree = "<group>"; };
 		872C91251202490DAD567816 /* NotificationsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationsManager.swift; sourceTree = "<group>"; };
 		9632A134AD084F84965CE8FE /* SharedData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedData.swift; sourceTree = "<group>"; };
+		9336B2C1435AB9E73E236CEB /* AppIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIntents.swift; sourceTree = "<group>"; };
 		287DEA5821214BDEA472D45F /* AITechUpdate.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AITechUpdate.entitlements; sourceTree = "<group>"; };
 		010A166201224423BA195FE1 /* AITechUpdateWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AITechUpdateWidget.swift; sourceTree = "<group>"; };
 		39912F6BB14948A2BAB96008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -170,6 +172,7 @@
 				F49650CD565B43739D61AB7B /* BookmarksStore.swift */,
 				872C91251202490DAD567816 /* NotificationsManager.swift */,
 				9632A134AD084F84965CE8FE /* SharedData.swift */,
+				9336B2C1435AB9E73E236CEB /* AppIntents.swift */,
 				59DAA59D477A91E75E0468AF /* Assets.xcassets */,
 				770C5B730A8FBE3C009C5372 /* Info.plist */,
 				9F1A2B3C4D5E6F708192A3B4 /* PrivacyInfo.xcprivacy */,
@@ -208,7 +211,7 @@
 				39912F6BB14948A2BAB96008 /* Info.plist */,
 				A164297CDCB64238BB88FD89 /* AITechUpdateWidget.entitlements */,
 			);
-			path = AITechUpdateWidget;
+			path = "../AITechUpdateWidget";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -363,6 +366,7 @@
 				C4D730142C2346BBAEF4CD16 /* SearchView.swift in Sources */,
 				5EFDB18B4FB84D23BCEF869A /* BookmarksStore.swift in Sources */,
 				49253FE0D4954F6D91FC21F5 /* NotificationsManager.swift in Sources */,
+				4CC042554DA030CAD31CAADB /* AppIntents.swift in Sources */,
 				2C33A432370D4B30A3469BC5 /* SharedData.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
