@@ -12,7 +12,7 @@ on:
 jobs:
   screenshots-mac:
     name: Capture macOS screenshots (Mac Catalyst)
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
