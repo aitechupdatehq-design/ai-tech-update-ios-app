@@ -122,8 +122,8 @@ struct AITechUpdateShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: SearchStoriesIntent(),
             phrases: [
-                "Search \(.applicationName) for \(\.$query)",
-                "Search \(.applicationName)"
+                "Search \(.applicationName)",
+                "Find stories on \(.applicationName)"
             ],
             shortTitle: "Search Stories",
             systemImageName: "magnifyingglass"
