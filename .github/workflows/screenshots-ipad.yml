@@ -1,0 +1,134 @@
+name: Screenshots iPad
+
+# Manual only: captures the 13-inch iPad screenshot set (2064x2752) for
+# App Store Connect on demand. Run from the Actions tab ("Run workflow").
+on:
+  workflow_dispatch:
+
+jobs:
+  screenshots-ipad:
+    name: Capture App Store screenshots (iPad Pro 13-inch simulator)
+    runs-on: macos-15
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Select the newest Xcode (27 preferred, 26 minimum)
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XCODE_APP" ]; then XCODE_APP=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); fi
+          if [ -z "$XCODE_APP" ]; then echo "No Xcode 26 or 27 on this runner:"; ls /Applications; exit 1; fi
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+
+      - name: Boot the iPad Pro 13-inch simulator (2064x2752)
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available --json | python3 -c "
+          import json,sys
+          data=json.load(sys.stdin)
+          for runtime, devs in data['devices'].items():
+              if 'iOS' not in runtime: continue
+              for d in devs:
+                  if d['name']=='iPad Pro 13-inch (M4)':
+                      print(d['udid']); sys.exit(0)
+          ")
+          if [ -z "$UDID" ]; then
+            RUNTIME=$(xcrun simctl list runtimes --json | python3 -c "
+          import json,sys
+          rs=[r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['identifier'].startswith('com.apple.CoreSimulator.SimRuntime.iOS')]
+          print(sorted(rs, key=lambda r: r['version'])[-1]['identifier'])
+          ")
+          DEVTYPE=$(xcrun simctl list devicetypes --json | python3 -c "
+          import json,sys
+          for t in json.load(sys.stdin)['devicetypes']:
+              if t['name']=='iPad Pro 13-inch (M4)':
+                  print(t['identifier']); break
+          ")
+            UDID=$(xcrun simctl create "iPad Pro 13-inch (M4)" "$DEVTYPE" "$RUNTIME")
+          fi
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          # Clean, classic status bar for store screenshots.
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          xcrun simctl ui "$UDID" appearance dark || true
+
+      - name: Run the screenshot UI test
+        env:
+          # The test writes its PNGs straight into this folder (it reads
+          # the variable as SCREENSHOT_DIR).
+          TEST_RUNNER_SCREENSHOT_DIR: ${{ github.workspace }}/app-screenshots-ipad
+        run: |
+          mkdir -p app-screenshots-ipad
+          set -o pipefail
+          xcodebuild test \
+            -project AITechUpdate/AITechUpdate.xcodeproj \
+            -scheme AITechUpdate \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -resultBundlePath "$RUNNER_TEMP/TestResults.xcresult" \
+            -only-testing:AITechUpdateUITests/ScreenshotTests \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee test.log
+
+      - name: Verify screenshot dimensions (must be 2064x2752)
+        if: always()
+        run: |
+          FAIL=0
+          for f in app-screenshots-ipad/*.png; do
+            [ -e "$f" ] || continue
+            W=$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}')
+            H=$(sips -g pixelHeight "$f" | awk '/pixelHeight/{print $2}')
+            echo "$f: ${W}x${H}"
+            if [ "$W" != "2064" ] || [ "$H" != "2752" ]; then
+              echo "::warning::$f is ${W}x${H}, expected 2064x2752"
+              FAIL=1
+            fi
+          done
+          COUNT=$(ls app-screenshots-ipad/*.png 2>/dev/null | wc -l | tr -d ' ')
+          echo "Screenshot count: $COUNT"
+          if [ "$COUNT" -lt 1 ]; then
+            echo "::error::No screenshots were captured — read test.log."
+            exit 1
+          fi
+          exit $FAIL
+
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-store-screenshots-ipad
+          path: |
+            app-screenshots-ipad/
+            test.log
+          if-no-files-found: warn
+
+      - name: Fallback — simctl launch screenshot if the UI test failed
+        if: failure()
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project AITechUpdate/AITechUpdate.xcodeproj \
+            -scheme AITechUpdate \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO | tee fallback-build.log || true
+          APP_PATH=$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name "AITechUpdate.app" -maxdepth 3 | head -1)
+          if [ -n "$APP_PATH" ]; then
+            xcrun simctl install "${{ steps.sim.outputs.udid }}" "$APP_PATH" || true
+            xcrun simctl launch "${{ steps.sim.outputs.udid }}" com.aitechupdate.app || true
+            sleep 5
+            mkdir -p app-screenshots-ipad
+            xcrun simctl io "${{ steps.sim.outputs.udid }}" screenshot app-screenshots-ipad/01-home-simctl.png || true
+          fi
+          ls -la app-screenshots-ipad || true
+
+      - name: Upload fallback screenshot
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-store-screenshots-ipad-fallback
+          path: |
+            app-screenshots-ipad/
+            fallback-build.log
+          if-no-files-found: warn
