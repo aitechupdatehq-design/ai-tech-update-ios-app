@@ -1,13 +1,18 @@
 name: Screenshots iPad
 
-# Manual only: captures the 13-inch iPad screenshot set (2064x2752) for
+# Manual only: captures the 13-inch iPad screenshot (2064x2752) for
 # App Store Connect on demand. Run from the Actions tab ("Run workflow").
+# Capture method: build + simctl launch with the app's screenshot bypass
+# (UITEST_SCREENSHOTS env + -hasCompletedSetup argument), then simctl
+# screenshot. The XCUITest route does not work on iPad — iOS 26 renders
+# the tab UI differently there and the test's TabBar query never matches
+# (run 1, Nov 29, 2026: "Tab bar never appeared after launch").
 on:
   workflow_dispatch:
 
 jobs:
   screenshots-ipad:
-    name: Capture App Store screenshots (iPad Pro 13-inch simulator)
+    name: Capture App Store screenshot (iPad Pro 13-inch simulator)
     runs-on: macos-15
     steps:
       - name: Check out the code
@@ -54,25 +59,31 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           xcrun simctl ui "$UDID" appearance dark || true
 
-      - name: Run the screenshot UI test
-        env:
-          # The test writes its PNGs straight into this folder (it reads
-          # the variable as SCREENSHOT_DIR).
-          TEST_RUNNER_SCREENSHOT_DIR: ${{ github.workspace }}/app-screenshots-ipad
+      - name: Build the app for the simulator
         run: |
-          mkdir -p app-screenshots-ipad
           set -o pipefail
-          xcodebuild test \
+          xcodebuild build \
             -project AITechUpdate/AITechUpdate.xcodeproj \
             -scheme AITechUpdate \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
-            -resultBundlePath "$RUNNER_TEMP/TestResults.xcresult" \
-            -only-testing:AITechUpdateUITests/ScreenshotTests \
-            CODE_SIGNING_ALLOWED=NO \
-            | tee test.log
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO | tee build.log
+
+      - name: Install, launch with the walkthrough bypassed, and capture
+        run: |
+          UDID="${{ steps.sim.outputs.udid }}"
+          APP_PATH=$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name "AITechUpdate.app" -maxdepth 3 | head -1)
+          echo "App: $APP_PATH"
+          xcrun simctl install "$UDID" "$APP_PATH"
+          # UITEST_SCREENSHOTS makes ContentView skip the splash and the
+          # first-launch walkthrough; -hasCompletedSetup is the second belt.
+          SIMCTL_CHILD_UITEST_SCREENSHOTS=1 xcrun simctl launch "$UDID" com.aitechupdate.app -hasCompletedSetup YES
+          sleep 8
+          mkdir -p app-screenshots-ipad
+          xcrun simctl io "$UDID" screenshot app-screenshots-ipad/01-home.png
+          ls -la app-screenshots-ipad
 
       - name: Verify screenshot dimensions (must be 2064x2752)
-        if: always()
         run: |
           FAIL=0
           for f in app-screenshots-ipad/*.png; do
@@ -88,7 +99,7 @@ jobs:
           COUNT=$(ls app-screenshots-ipad/*.png 2>/dev/null | wc -l | tr -d ' ')
           echo "Screenshot count: $COUNT"
           if [ "$COUNT" -lt 1 ]; then
-            echo "::error::No screenshots were captured — read test.log."
+            echo "::error::No screenshots were captured."
             exit 1
           fi
           exit $FAIL
@@ -100,35 +111,5 @@ jobs:
           name: app-store-screenshots-ipad
           path: |
             app-screenshots-ipad/
-            test.log
-          if-no-files-found: warn
-
-      - name: Fallback — simctl launch screenshot if the UI test failed
-        if: failure()
-        run: |
-          set -o pipefail
-          xcodebuild build \
-            -project AITechUpdate/AITechUpdate.xcodeproj \
-            -scheme AITechUpdate \
-            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            CODE_SIGNING_ALLOWED=NO | tee fallback-build.log || true
-          APP_PATH=$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name "AITechUpdate.app" -maxdepth 3 | head -1)
-          if [ -n "$APP_PATH" ]; then
-            xcrun simctl install "${{ steps.sim.outputs.udid }}" "$APP_PATH" || true
-            xcrun simctl launch "${{ steps.sim.outputs.udid }}" com.aitechupdate.app || true
-            sleep 5
-            mkdir -p app-screenshots-ipad
-            xcrun simctl io "${{ steps.sim.outputs.udid }}" screenshot app-screenshots-ipad/01-home-simctl.png || true
-          fi
-          ls -la app-screenshots-ipad || true
-
-      - name: Upload fallback screenshot
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-store-screenshots-ipad-fallback
-          path: |
-            app-screenshots-ipad/
-            fallback-build.log
+            build.log
           if-no-files-found: warn
