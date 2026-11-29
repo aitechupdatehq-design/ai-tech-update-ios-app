@@ -51,7 +51,7 @@ struct ReadView: View {
                             systemImage: "doc.text.magnifyingglass",
                             description: Text("Try a different search or category.")
                         )
-                        .foregroundColor(.gray)
+                        .foregroundColor(.secondaryText)
                     } else {
                         LazyVGrid(columns: cardColumns(for: sizeClass), spacing: 12) {
                             ForEach(filtered) { article in
@@ -91,22 +91,22 @@ struct ArticleCardView: View {
                 if !article.byline.isEmpty {
                     Text(article.byline)
                         .font(.caption)
-                        .foregroundColor(.gray)
+                        .foregroundColor(.secondaryText)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
             }
             Text(article.title)
                 .font(.headline)
-                .foregroundColor(.white)
+                .foregroundColor(.primaryText)
                 .lineLimit(3)
             Text(article.excerpt)
                 .font(.subheadline)
-                .foregroundColor(.gray)
+                .foregroundColor(.secondaryText)
                 .lineLimit(2)
             Text(article.categories.map { L($0.rawValue) }.joined(separator: " · "))
                 .font(.caption)
-                .foregroundColor(Color.brandLime)
+                .foregroundColor(Color.accentText)
                 .lineLimit(1)
         }
         .padding(14)
@@ -129,43 +129,43 @@ struct ArticleReaderView: View {
                 Text(article.title)
                     .font(.title2)
                     .fontWeight(.bold)
-                    .foregroundColor(.white)
+                    .foregroundColor(.primaryText)
                 HStack(spacing: 8) {
                     LabelBadgeView(label: article.label)
                     if !article.byline.isEmpty {
                         Text(article.byline)
                             .font(.caption)
-                            .foregroundColor(.gray)
+                            .foregroundColor(.secondaryText)
                     }
                 }
                 FestiveLightsView()
                 ForEach(Array(article.paragraphs.enumerated()), id: \.offset) { _, paragraph in
                     Text(paragraph)
                         .font(.body)
-                        .foregroundColor(.white)
+                        .foregroundColor(.primaryText)
                         .lineSpacing(4)
                 }
                 Divider()
-                    .background(Color.white.opacity(0.2))
+                    .background(Color.separatorLine)
                 if let videoURL = article.videoURL {
                     Link(destination: videoURL) {
                         Label(L("Watch the video on YouTube"), systemImage: "play.rectangle.fill")
                             .font(.headline)
-                            .foregroundColor(Color.brandLime)
+                            .foregroundColor(Color.accentText)
                     }
                     .accessibilityLabel("Watch the video on YouTube")
                 }
                 Link(destination: Channel.websiteURL) {
                     Label(L("Read on the AI Tech Update website"), systemImage: "globe")
                         .font(.headline)
-                        .foregroundColor(Color.brandLime)
+                        .foregroundColor(Color.accentText)
                 }
                 .accessibilityLabel("Read on the AI Tech Update website")
                 ShareLink(item: article.videoURL ?? Channel.websiteURL, subject: Text(article.title),
                           message: Text("\(article.title) — via AI Tech Update")) {
                     Label(L("Share this story"), systemImage: "square.and.arrow.up")
                         .font(.headline)
-                        .foregroundColor(Color.brandLime)
+                        .foregroundColor(Color.accentText)
                 }
                 .accessibilityLabel("Share this story")
                 ArticleBookmarkButton(article: article)

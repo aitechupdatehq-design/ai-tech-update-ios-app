@@ -65,7 +65,7 @@ struct VideoBookmarkButton: View {
             Label(L(saved ? "Saved" : "Save"),
                   systemImage: saved ? "bookmark.fill" : "bookmark")
                 .font(.headline)
-                .foregroundColor(Color.brandLime)
+                .foregroundColor(Color.accentText)
         }
         .accessibilityLabel(saved ? "Remove bookmark" : "Bookmark this video")
     }
@@ -84,7 +84,7 @@ struct ArticleBookmarkButton: View {
             Label(L(saved ? "Saved" : "Save"),
                   systemImage: saved ? "bookmark.fill" : "bookmark")
                 .font(.headline)
-                .foregroundColor(Color.brandLime)
+                .foregroundColor(Color.accentText)
         }
         .accessibilityLabel(saved ? "Remove bookmark" : "Bookmark this story")
     }

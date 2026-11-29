@@ -39,7 +39,7 @@ struct HomeView: View {
                                 systemImage: "tray",
                                 description: Text("No recent stories in this category.")
                             )
-                            .foregroundColor(.gray)
+                            .foregroundColor(.secondaryText)
                         } else {
                             LazyVGrid(columns: cardColumns(for: sizeClass), spacing: 12) {
                                 ForEach(recentVideos) { video in

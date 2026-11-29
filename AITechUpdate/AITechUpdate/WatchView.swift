@@ -10,9 +10,13 @@ struct WatchView: View {
     @EnvironmentObject private var bookmarks: BookmarksStore
     @Environment(\.horizontalSizeClass) private var sizeClass
     @AppStorage("appLanguage") private var appLanguage = "system"
+    /// Set by ContentView when a Siri "play latest video" intent lands;
+    /// consumed once here to push that video's detail page.
+    @AppStorage("siriPlayVideoID") private var siriPlayVideoID = ""
     @State private var query = ""
     @State private var selected: Category?
     @State private var savedOnly = false
+    @State private var path = NavigationPath()
 
     private var isFiltering: Bool {
         !query.isEmpty || selected != nil || savedOnly
@@ -32,7 +36,7 @@ struct WatchView: View {
     private var longForm: [Video] { store.videos.filter { !$0.isShort } }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     categoryChips
@@ -56,6 +60,8 @@ struct WatchView: View {
             .background(BrandBackground())
             .refreshable { await store.refresh() }
             .navigationTitle(L("Watch"))
+            .onAppear { consumeSiriVideo() }
+            .onChange(of: siriPlayVideoID) { _, _ in consumeSiriVideo() }
             .navigationDestination(for: Video.self) { video in
                 VideoDetailView(video: video)
             }
@@ -64,6 +70,31 @@ struct WatchView: View {
             }
             .searchable(text: $query, prompt: "Search videos")
         }
+    }
+
+    /// Pushes the Siri-requested video's detail page. The seed is
+    /// cleared first so it fires once; if the video isn't in the store
+    /// yet (bundled data showing, feed still loading), one refresh is
+    /// awaited and the lookup retried — after that the tab simply stays
+    /// on the video list, newest first.
+    private func consumeSiriVideo() {
+        let id = siriPlayVideoID
+        guard !id.isEmpty else { return }
+        siriPlayVideoID = ""
+        if showVideo(id: id) { return }
+        Task {
+            await store.refresh()
+            _ = showVideo(id: id)
+        }
+    }
+
+    @discardableResult
+    private func showVideo(id: String) -> Bool {
+        guard let video = store.videos.first(where: { $0.id == id }) else { return false }
+        var newPath = NavigationPath()
+        newPath.append(video)
+        path = newPath
+        return true
     }
 
     private var categoryChips: some View {
@@ -93,7 +124,7 @@ struct WatchView: View {
                 systemImage: "video.slash",
                 description: Text("Try a different search or category.")
             )
-            .foregroundColor(.gray)
+            .foregroundColor(.secondaryText)
         } else {
             LazyVGrid(columns: cardColumns(for: sizeClass), spacing: 12) {
                 ForEach(videos) { video in
@@ -121,7 +152,7 @@ struct CategoryChip: View {
                 .fontWeight(isSelected ? .bold : .regular)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .foregroundColor(isSelected ? Color.brandNavy : .white)
+                .foregroundColor(isSelected ? Color.brandNavy : Color.primaryText)
                 .modifier(ChipStyle(isSelected: isSelected))
         }
         .accessibilityLabel(title)
@@ -154,7 +185,7 @@ struct VideoCardView: View {
                 Text(video.title)
                     .font(.subheadline)
                     .fontWeight(.semibold)
-                    .foregroundColor(.white)
+                    .foregroundColor(.primaryText)
                     .lineLimit(3)
                 HStack(spacing: 6) {
                     Text(video.publishedAt)
@@ -165,14 +196,14 @@ struct VideoCardView: View {
                     if video.isShort {
                         Text("·")
                         Text(L("Short"))
-                            .foregroundColor(Color.brandGold)
+                            .foregroundColor(Color.reportedText)
                     }
                 }
                 .font(.caption)
-                .foregroundColor(.gray)
+                .foregroundColor(.secondaryText)
                 Text(video.categories.map { L($0.rawValue) }.joined(separator: " · "))
                     .font(.caption)
-                    .foregroundColor(Color.brandLime)
+                    .foregroundColor(Color.accentText)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
@@ -206,13 +237,13 @@ struct ShortCardView: View {
             Text(video.title)
                 .font(.caption)
                 .fontWeight(.semibold)
-                .foregroundColor(.white)
+                .foregroundColor(.primaryText)
                 .lineLimit(3)
                 .frame(width: 104, alignment: .leading)
             if video.durationSeconds > 0 {
                 Text(video.durationText)
                     .font(.caption2)
-                    .foregroundColor(.gray)
+                    .foregroundColor(.secondaryText)
             }
         }
         .padding(8)

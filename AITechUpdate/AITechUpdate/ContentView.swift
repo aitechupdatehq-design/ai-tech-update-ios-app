@@ -9,9 +9,26 @@ struct ContentView: View {
     @StateObject private var membership = MembershipStore()
     @StateObject private var bookmarks = BookmarksStore()
     @AppStorage("hasCompletedSetup") private var hasCompletedSetup = false
+    @AppStorage("darkModeEnabled") private var darkModeEnabled = true
     @AppStorage("textSize") private var textSize = "system"
     @AppStorage("appLanguage") private var appLanguage = "system"
+    /// Hand-off slots for Siri pending actions: consumePendingAction()
+    /// fills these, and the Search / Watch tabs pick them up.
+    @AppStorage("siriSearchQuery") private var siriSearchQuery = ""
+    @AppStorage("siriPlayVideoID") private var siriPlayVideoID = ""
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var selectedTab = 0
     @State private var showSplash = true
+
+    /// Tab indices, in TabView order.
+    private enum Tab {
+        static let home = 0
+        static let watch = 1
+        static let read = 2
+        static let search = 3
+        static let about = 4
+        static let settings = 5
+    }
 
     /// True only when the screenshot UI tests launch the app (they set
     /// UITEST_SCREENSHOTS in the launch environment). Skips the splash and
@@ -32,7 +49,7 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            TabView {
+            TabView(selection: $selectedTab) {
                 HomeView()
                     .tabItem {
                         Label {
@@ -41,6 +58,7 @@ struct ContentView: View {
                             Image(systemName: "house.fill")
                         }
                     }
+                    .tag(Tab.home)
                 WatchView()
                     .tabItem {
                         Label {
@@ -49,6 +67,7 @@ struct ContentView: View {
                             Image(systemName: "play.rectangle")
                         }
                     }
+                    .tag(Tab.watch)
                 ReadView()
                     .tabItem {
                         Label {
@@ -57,6 +76,7 @@ struct ContentView: View {
                             Image(systemName: "book")
                         }
                     }
+                    .tag(Tab.read)
                 SearchView()
                     .tabItem {
                         Label {
@@ -65,6 +85,7 @@ struct ContentView: View {
                             Image(systemName: "magnifyingglass")
                         }
                     }
+                    .tag(Tab.search)
                 ChannelView()
                     .tabItem {
                         Label {
@@ -73,6 +94,7 @@ struct ContentView: View {
                             Image(systemName: "info.circle")
                         }
                     }
+                    .tag(Tab.about)
                 SettingsView()
                     .tabItem {
                         Label {
@@ -81,8 +103,9 @@ struct ContentView: View {
                             Image(systemName: "gearshape.fill")
                         }
                     }
+                    .tag(Tab.settings)
             }
-            .tint(Color.brandLime)
+            .tint(Color.accentText)
             .glassTabBar()
             .modifier(TextSizeModifier(size: dynamicTypeSize))
             .environmentObject(store)
@@ -105,6 +128,37 @@ struct ContentView: View {
                 .zIndex(2)
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(darkModeEnabled ? .dark : .light)
+        .onAppear { consumePendingAction() }
+        .onChange(of: scenePhase) { _, phase in
+            // A Siri intent leaves its pending action in the App Group
+            // suite just before the app comes forward — pick it up the
+            // moment the scene activates (onAppear covers cold launch).
+            if phase == .active {
+                consumePendingAction()
+            }
+        }
+    }
+
+    /// Acts on the one-shot action a Siri intent left behind: switch to
+    /// the intent's tab and seed the hand-off value the tab reads (the
+    /// search query for Search, the video ID for Watch). Home needs no
+    /// seed — the latest story already leads that tab.
+    private func consumePendingAction() {
+        guard let action = SharedData.takePendingAction() else { return }
+        switch action.kind {
+        case SharedData.PendingAction.search:
+            if let query = action.query, !query.isEmpty {
+                siriSearchQuery = query
+            }
+            selectedTab = Tab.search
+        case SharedData.PendingAction.playVideo:
+            if let videoID = action.videoID, !videoID.isEmpty {
+                siriPlayVideoID = videoID
+            }
+            selectedTab = Tab.watch
+        default:
+            selectedTab = Tab.home
+        }
     }
 }

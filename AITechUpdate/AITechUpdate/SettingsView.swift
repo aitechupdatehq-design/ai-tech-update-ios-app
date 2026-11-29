@@ -4,7 +4,7 @@ import UIKit
 // MARK: - Settings tab
 
 /// The app's settings — every control here does something real:
-/// playback behaviour, appearance (including the festive alternate
+/// playback behaviour, appearance (dark mode, the festive alternate
 /// icon and the interface language), new-story alerts, content refresh,
 /// and app info.
 struct SettingsView: View {
@@ -12,6 +12,7 @@ struct SettingsView: View {
     @EnvironmentObject private var membership: MembershipStore
 
     @AppStorage("autoplayVideos") private var autoplayVideos = false
+    @AppStorage("darkModeEnabled") private var darkModeEnabled = true
     @AppStorage("showFestiveLights") private var showFestiveLights = true
     @AppStorage("textSize") private var textSize = "system"
     @AppStorage("autoRefreshOnLaunch") private var autoRefreshOnLaunch = true
@@ -55,20 +56,22 @@ struct SettingsView: View {
             List {
                 Section {
                     Toggle(L("Autoplay videos"), isOn: $autoplayVideos)
-                        .foregroundColor(.white)
+                        .foregroundColor(.primaryText)
                     Text(L("On: a video starts playing as soon as its page opens. Off: you tap play yourself."))
                         .font(.caption)
-                        .foregroundColor(.gray)
+                        .foregroundColor(.secondaryText)
                 } header: {
                     Text(L("Playback"))
                 }
-                .listRowBackground(Color.brandNavyLight.opacity(0.55))
+                .listRowBackground(Color.rowBackground)
 
                 Section {
+                    Toggle(L("Dark Mode"), isOn: $darkModeEnabled)
+                        .foregroundColor(.primaryText)
                     Toggle(L("Festive lights"), isOn: $showFestiveLights)
-                        .foregroundColor(.white)
+                        .foregroundColor(.primaryText)
                     Toggle(L("Festive app icon"), isOn: festiveIconBinding)
-                        .foregroundColor(.white)
+                        .foregroundColor(.primaryText)
                     Picker(selection: $textSize) {
                         Text(L("Small")).tag("small")
                         Text(L("System default")).tag("system")
@@ -77,7 +80,7 @@ struct SettingsView: View {
                     } label: {
                         Text(L("Text size"))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(.primaryText)
                     Picker(selection: $appLanguage) {
                         Text(L("System")).tag("system")
                         Text("English").tag("en")
@@ -85,26 +88,26 @@ struct SettingsView: View {
                     } label: {
                         Text(L("Language"))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(.primaryText)
                 } header: {
                     Text(L("Appearance"))
                 }
-                .listRowBackground(Color.brandNavyLight.opacity(0.55))
+                .listRowBackground(Color.rowBackground)
 
                 Section {
                     Toggle(L("New story alerts"), isOn: alertsBinding)
-                        .foregroundColor(.white)
+                        .foregroundColor(.primaryText)
                     Text(L("Get a notification on this device when a new story appears in the feed."))
                         .font(.caption)
-                        .foregroundColor(.gray)
+                        .foregroundColor(.secondaryText)
                 } header: {
                     Text(L("Notifications"))
                 }
-                .listRowBackground(Color.brandNavyLight.opacity(0.55))
+                .listRowBackground(Color.rowBackground)
 
                 Section {
                     Toggle(L("Refresh stories on launch"), isOn: $autoRefreshOnLaunch)
-                        .foregroundColor(.white)
+                        .foregroundColor(.primaryText)
                     Button {
                         Task {
                             isRefreshing = true
@@ -125,25 +128,25 @@ struct SettingsView: View {
                     } label: {
                         Text(L("Stories in the app"))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(.primaryText)
                     LabeledContent {
                         Text(L(store.isUsingFeed ? "Live feed" : "Saved stories"))
                     } label: {
                         Text(L("Source"))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(.primaryText)
                     if let lastRefreshed = store.lastRefreshed {
                         LabeledContent {
                             Text(lastRefreshed.formatted(date: .abbreviated, time: .shortened))
                         } label: {
                             Text(L("Last refreshed"))
                         }
-                        .foregroundColor(.white)
+                        .foregroundColor(.primaryText)
                     }
                 } header: {
                     Text(L("Content"))
                 }
-                .listRowBackground(Color.brandNavyLight.opacity(0.55))
+                .listRowBackground(Color.rowBackground)
 
                 Section {
                     Button(L("Show the setup walkthrough again")) {
@@ -152,25 +155,25 @@ struct SettingsView: View {
                 } header: {
                     Text(L("Setup"))
                 }
-                .listRowBackground(Color.brandNavyLight.opacity(0.55))
+                .listRowBackground(Color.rowBackground)
 
                 Section {
                     NavigationLink {
                         SupportView()
                     } label: {
                         Label(L("Support the channel"), systemImage: "heart.fill")
-                            .foregroundColor(.white)
+                            .foregroundColor(.primaryText)
                     }
                     LabeledContent {
                         Text(L(membership.isSupporter ? "Supporter — thank you" : "Not subscribed"))
                     } label: {
                         Text(L("Membership"))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(.primaryText)
                 } header: {
                     Text(L("Support"))
                 }
-                .listRowBackground(Color.brandNavyLight.opacity(0.55))
+                .listRowBackground(Color.rowBackground)
 
                 Section {
                     LabeledContent {
@@ -178,27 +181,30 @@ struct SettingsView: View {
                     } label: {
                         Text(L("App"))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(.primaryText)
                     LabeledContent {
                         Text(versionText)
                     } label: {
                         Text(L("Version"))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(.primaryText)
                     LabeledContent {
                         Text(Channel.handle)
                     } label: {
                         Text(L("Channel"))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(.primaryText)
+                    Text(L("Ask Siri: try 'What's the latest from AI Tech Update'"))
+                        .font(.caption)
+                        .foregroundColor(.secondaryText)
                 } header: {
                     Text(L("About"))
                 }
-                .listRowBackground(Color.brandNavyLight.opacity(0.55))
+                .listRowBackground(Color.rowBackground)
             }
             .scrollContentBackground(.hidden)
             .background(BrandBackground())
-            .tint(Color.brandLime)
+            .tint(Color.accentText)
             .navigationTitle(L("Settings"))
         }
     }

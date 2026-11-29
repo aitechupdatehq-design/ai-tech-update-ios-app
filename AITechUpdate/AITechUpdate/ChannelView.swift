@@ -18,7 +18,7 @@ struct ChannelView: View {
                     BrandHeaderView()
                     Text("AI Tech Update covers Apple, AI, and the smart home — honestly, with Canadian pricing and rumours labelled as rumours.")
                         .font(.body)
-                        .foregroundColor(.white)
+                        .foregroundColor(.primaryText)
 
                     VStack(spacing: 12) {
                         Link(destination: Channel.subscribeURL) {
@@ -53,7 +53,7 @@ struct ChannelView: View {
                         }
                         .glassButton()
                     }
-                    .tint(Color.brandLime)
+                    .tint(Color.accentText)
 
                     // How the channel labels its stories — the honesty system,
                     // explained in plain language.
@@ -67,21 +67,21 @@ struct ChannelView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("AI Tech Update")
                             .font(.headline)
-                            .foregroundColor(.white)
+                            .foregroundColor(.primaryText)
                         Text("\(Channel.handle) · no hype, no fluff")
                             .font(.subheadline)
-                            .foregroundColor(.gray)
+                            .foregroundColor(.secondaryText)
                         if membership.isSupporter {
                             HStack(spacing: 6) {
                                 LabelBadgeView(label: "Supporter")
                                 Text("Thanks for backing the channel.")
                                     .font(.caption)
-                                    .foregroundColor(.gray)
+                                    .foregroundColor(.secondaryText)
                             }
                         }
                         Text("This app currently holds \(store.videos.count) videos and \(store.articles.count) articles. Content refreshes automatically from the channel's shared feed when it is available; the bundled stories keep the app fully working offline and before then. New uploads always appear on the channel and website first.")
                             .font(.caption)
-                            .foregroundColor(.gray)
+                            .foregroundColor(.secondaryText)
                     }
                     Spacer()
                 }
@@ -97,7 +97,7 @@ struct ChannelView: View {
             LabelBadgeView(label: label)
             Text(explanation)
                 .font(.subheadline)
-                .foregroundColor(.white)
+                .foregroundColor(.primaryText)
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)

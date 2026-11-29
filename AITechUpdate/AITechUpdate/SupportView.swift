@@ -18,16 +18,16 @@ struct SupportView: View {
                 VStack(spacing: 14) {
                     Image(systemName: "heart.fill")
                         .font(.system(size: 40, weight: .semibold))
-                        .foregroundColor(Color.brandLime)
+                        .foregroundColor(Color.accentText)
                         .padding(24)
                         .modifier(GlassCircleStyle())
                     Text("Support AI Tech Update")
                         .font(.title3)
                         .fontWeight(.bold)
-                        .foregroundColor(.white)
+                        .foregroundColor(.primaryText)
                     Text("The channel is free for everyone, and it stays that way. If it has helped you, a membership or a one-time donation helps keep it going — no hype, no pressure.")
                         .font(.subheadline)
-                        .foregroundColor(.gray)
+                        .foregroundColor(.secondaryText)
                         .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity)
@@ -51,13 +51,13 @@ struct SupportView: View {
                             .frame(maxWidth: .infinity)
                     }
                     .glassButton()
-                    .tint(Color.brandLime)
+                    .tint(Color.accentText)
                 }
 
                 if let message = membership.message {
                     Text(message)
                         .font(.subheadline)
-                        .foregroundColor(Color.brandLime)
+                        .foregroundColor(Color.accentText)
                 }
             }
             .padding()
@@ -80,7 +80,7 @@ struct SupportView: View {
             HStack(spacing: 8) {
                 Text("AI Tech Update Plus")
                     .font(.headline)
-                    .foregroundColor(.white)
+                    .foregroundColor(.primaryText)
                 if membership.isSupporter {
                     LabelBadgeView(label: "Supporter")
                 }
@@ -88,21 +88,21 @@ struct SupportView: View {
                 if let product = membership.product {
                     Text("\(product.displayPrice)/month")
                         .font(.headline)
-                        .foregroundColor(Color.brandLime)
+                        .foregroundColor(Color.accentText)
                 }
             }
             Text("A supporter membership for viewers who want to back the channel directly. Today it carries the Supporter badge in the app and our thanks — more supporter extras will be added over time, and we'll only ever list ones that actually exist.")
                 .font(.subheadline)
-                .foregroundColor(.gray)
+                .foregroundColor(.secondaryText)
             if membership.isSupporter {
                 Text("You're a supporter — thank you.")
                     .font(.subheadline)
                     .fontWeight(.semibold)
-                    .foregroundColor(.white)
+                    .foregroundColor(.primaryText)
                 Link(destination: URL(string: "https://apps.apple.com/account/subscriptions")!) {
                     Label("Manage your subscription", systemImage: "gearshape")
                         .font(.subheadline)
-                        .foregroundColor(Color.brandLime)
+                        .foregroundColor(Color.accentText)
                 }
             } else if let product = membership.product {
                 Button {
@@ -119,16 +119,16 @@ struct SupportView: View {
                     Task { await membership.restore() }
                 }
                 .font(.subheadline)
-                .foregroundColor(Color.brandLime)
+                .foregroundColor(Color.accentText)
                 .disabled(membership.isWorking)
             } else {
                 Text("Membership isn't available right now — please check back soon.")
                     .font(.subheadline)
-                    .foregroundColor(.gray)
+                    .foregroundColor(.secondaryText)
             }
             Text("The subscription auto-renews monthly until cancelled. Cancel anytime in your Apple ID subscription settings. Payment is charged to your Apple ID.")
                 .font(.caption)
-                .foregroundColor(.gray)
+                .foregroundColor(.secondaryText)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)

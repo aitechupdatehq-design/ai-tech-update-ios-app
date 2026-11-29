@@ -25,10 +25,10 @@ struct SplashView: View {
                     Text("AI TECH UPDATE")
                         .font(.title)
                         .fontWeight(.bold)
-                        .foregroundColor(.white)
+                        .foregroundColor(.primaryText)
                     Text("no hype, no fluff")
                         .font(.subheadline)
-                        .foregroundColor(Color.brandLime)
+                        .foregroundColor(Color.accentText)
                 }
                 .opacity(logoOpacity)
 
@@ -39,11 +39,11 @@ struct SplashView: View {
                 HStack(spacing: 12) {
                     ProgressView()
                         .progressViewStyle(.circular)
-                        .tint(Color.brandLime)
+                        .tint(Color.accentText)
                         .scaleEffect(1.3)
                     Text("Loading the latest stories…")
                         .font(.caption)
-                        .foregroundColor(.white)
+                        .foregroundColor(.primaryText)
                 }
                 .padding(.horizontal, 18)
                 .padding(.vertical, 10)

@@ -203,6 +203,13 @@ final class ContentStore: ObservableObject {
             SharedData.saveLatestStory(title: newest.title, date: newest.date)
             UserDefaults.standard.set(newest.id, forKey: NotificationsManager.lastSeenStoryIDKey)
         }
+        // Mirror the newest video/short too, so the Siri "play latest
+        // video" intent can resolve it from shared data without fetching.
+        if let newestVideo = items.first(where: {
+            ($0.type == "video" || $0.type == "short") && !($0.youtubeId ?? "").isEmpty
+        }), let youtubeID = newestVideo.youtubeId {
+            SharedData.saveLatestVideo(id: youtubeID, title: newestVideo.title)
+        }
         let newVideos = FeedMapping.videos(from: items)
         let newArticles = FeedMapping.articles(from: items)
         guard !newVideos.isEmpty || !newArticles.isEmpty else { return }

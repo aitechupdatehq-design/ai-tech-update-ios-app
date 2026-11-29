@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - Colour palette
 
@@ -23,6 +24,81 @@ extension Color {
     static let festiveGreen = Color(hex: "2E8B57")
 }
 
+// MARK: - Adaptive colours (Dark Mode toggle)
+
+/// Builds a colour that follows the app's colour scheme: the `light`
+/// hex in light mode, the `dark` hex in dark mode. Implemented as a
+/// dynamic UIColor, so it tracks the scheme SwiftUI forces app-wide via
+/// .preferredColorScheme — which the Settings "Dark Mode" toggle drives.
+/// Every dark value below is exactly the colour the app has always used,
+/// so dark mode is unchanged; the light values are the same brand in a
+/// light key — near-white surfaces, navy text, deepened accent text.
+private func adaptiveColor(light: String, lightAlpha: CGFloat = 1,
+                           dark: String, darkAlpha: CGFloat = 1) -> Color {
+    func ui(_ hex: String, _ alpha: CGFloat) -> UIColor {
+        let h = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        var v: UInt64 = 0
+        Scanner(string: h).scanHexInt64(&v)
+        return UIColor(red: CGFloat((v >> 16) & 0xFF) / 255,
+                       green: CGFloat((v >> 8) & 0xFF) / 255,
+                       blue: CGFloat(v & 0xFF) / 255,
+                       alpha: alpha)
+    }
+    return Color(UIColor { traits in
+        traits.userInterfaceStyle == .dark ? ui(dark, darkAlpha) : ui(light, lightAlpha)
+    })
+}
+
+extension Color {
+    /// Primary reading text: the white the app has always used on navy,
+    /// or deep navy (#0B1B33) on the light background.
+    static let primaryText = adaptiveColor(light: "0B1B33", dark: "FFFFFF")
+
+    /// Secondary reading text (dates, captions, explanations). The dark
+    /// value is #98989D — the system gray the app used before — and the
+    /// light value is a muted navy-gray with real contrast on white.
+    static let secondaryText = adaptiveColor(light: "5F718C", dark: "98989D")
+
+    /// The lime accent used AS TEXT (links, category lines, taglines,
+    /// bookmark buttons). Exactly brandLime in dark mode; on light
+    /// backgrounds the raw lime is unreadable, so light mode uses a
+    /// deepened green with 5:1 contrast on white.
+    static let accentText = adaptiveColor(light: "4C7A06", dark: "BFFF3C")
+
+    /// The "Reported" gold used as text: brandGold in dark mode, a
+    /// deepened amber in light mode.
+    static let reportedText = adaptiveColor(light: "8A6D1F", dark: "E8C46A")
+
+    /// The "Rumour" red used as text — the same festive red in both
+    /// modes; it already has strong contrast on white.
+    static let rumourText = adaptiveColor(light: "C0392B", dark: "C0392B")
+
+    /// Card surface for the pre-iOS 26 fallback styles: brandNavyLight
+    /// in dark mode (as before), white in light mode.
+    static let cardBackground = adaptiveColor(light: "FFFFFF", dark: "12233F")
+
+    /// Hairline edge for the fallback card surface: white at 7% in dark
+    /// mode (as before), navy at 10% in light mode.
+    static let cardHairline = adaptiveColor(light: "0B1B33", lightAlpha: 0.10,
+                                            dark: "FFFFFF", darkAlpha: 0.07)
+
+    /// Drop shadow for the fallback card surface: black at 35% in dark
+    /// mode (as before), soft navy in light mode.
+    static let cardShadow = adaptiveColor(light: "0B1B33", lightAlpha: 0.15,
+                                          dark: "000000", darkAlpha: 0.35)
+
+    /// Settings list row surface: brandNavyLight at 55% in dark mode
+    /// (as before), white at 80% in light mode.
+    static let rowBackground = adaptiveColor(light: "FFFFFF", lightAlpha: 0.8,
+                                             dark: "12233F", darkAlpha: 0.55)
+
+    /// Hairline separators drawn straight on the app background (the
+    /// article reader's divider): white at 20% in dark mode (as
+    /// before), navy at 12% in light mode.
+    static let separatorLine = adaptiveColor(light: "0B1B33", lightAlpha: 0.12,
+                                             dark: "FFFFFF", darkAlpha: 0.20)
+}
+
 // MARK: - Shared styling
 
 /// Card look used across Home, Watch and Read. On iOS 26 and later this is
@@ -37,13 +113,13 @@ struct CardStyle: ViewModifier {
                 .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         } else {
             content
-                .background(Color.brandNavyLight)
+                .background(Color.cardBackground)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(Color.white.opacity(0.07), lineWidth: 1)
+                        .stroke(Color.cardHairline, lineWidth: 1)
                 )
-                .shadow(color: Color.black.opacity(0.35), radius: 8, x: 0, y: 4)
+                .shadow(color: Color.cardShadow, radius: 8, x: 0, y: 4)
         }
     }
 }
@@ -65,11 +141,11 @@ struct SectionHeaderView: View {
             Text(title)
                 .font(.title3)
                 .fontWeight(.bold)
-                .foregroundColor(.white)
+                .foregroundColor(.primaryText)
             if let subtitle {
                 Text(subtitle)
                     .font(.subheadline)
-                    .foregroundColor(.gray)
+                    .foregroundColor(.secondaryText)
             }
         }
         .accessibilityElement(children: .combine)
@@ -111,13 +187,22 @@ struct LabelBadgeView: View {
         return Color.brandLime
     }
 
+    /// The badge's text colour: the badge colour itself in dark mode,
+    /// a deepened variant in light mode, where the raw lime and gold
+    /// would be unreadable on the tinted capsule.
+    private var textColor: Color {
+        if label == "Rumour" { return Color.rumourText }
+        if label.contains("Reported") && !label.contains("Confirmed") { return Color.reportedText }
+        return Color.accentText
+    }
+
     var body: some View {
         Text(label)
             .font(.caption)
             .fontWeight(.bold)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
-            .foregroundColor(color)
+            .foregroundColor(textColor)
             .modifier(BadgeStyle(color: color))
             .accessibilityLabel("Story label: \(label)")
     }
@@ -153,10 +238,10 @@ struct BrandHeaderView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("AI TECH UPDATE")
                         .font(.headline)
-                        .foregroundColor(.white)
+                        .foregroundColor(.primaryText)
                     Text("no hype, no fluff")
                         .font(.caption)
-                        .foregroundColor(Color.brandLime)
+                        .foregroundColor(Color.accentText)
                 }
                 Spacer()
             }
@@ -169,24 +254,44 @@ struct BrandHeaderView: View {
 
 // MARK: - Liquid Glass toolkit (iOS 26+, graceful fallback before that)
 
-/// The app's backdrop: a deep-navy gradient with a soft lime glow at the
-/// top and a blue glow at the bottom, so Liquid Glass surfaces have brand
-/// colour to refract. Replaces the flat navy fill on every tab.
+/// The app's backdrop: in dark mode, a deep-navy gradient with a soft
+/// lime glow at the top and a blue glow at the bottom, so Liquid Glass
+/// surfaces have brand colour to refract. In light mode (Dark Mode
+/// toggle off), the same layout in a light key — near-white gradient
+/// with a faint lime and blue wash. Replaces the flat navy fill on
+/// every tab.
 struct BrandBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [Color(hex: "0B1B36"), Color.brandNavy, Color(hex: "050D1D")],
-                startPoint: .top, endPoint: .bottom
-            )
-            RadialGradient(
-                colors: [Color.brandLime.opacity(0.10), Color.clear],
-                center: .topTrailing, startRadius: 0, endRadius: 420
-            )
-            RadialGradient(
-                colors: [Color(hex: "2E6BFF").opacity(0.10), Color.clear],
-                center: .bottomLeading, startRadius: 0, endRadius: 460
-            )
+            if colorScheme == .dark {
+                LinearGradient(
+                    colors: [Color(hex: "0B1B36"), Color.brandNavy, Color(hex: "050D1D")],
+                    startPoint: .top, endPoint: .bottom
+                )
+                RadialGradient(
+                    colors: [Color.brandLime.opacity(0.10), Color.clear],
+                    center: .topTrailing, startRadius: 0, endRadius: 420
+                )
+                RadialGradient(
+                    colors: [Color(hex: "2E6BFF").opacity(0.10), Color.clear],
+                    center: .bottomLeading, startRadius: 0, endRadius: 460
+                )
+            } else {
+                LinearGradient(
+                    colors: [Color(hex: "FFFFFF"), Color(hex: "F4F7FB"), Color(hex: "E9EFF7")],
+                    startPoint: .top, endPoint: .bottom
+                )
+                RadialGradient(
+                    colors: [Color.brandLime.opacity(0.14), Color.clear],
+                    center: .topTrailing, startRadius: 0, endRadius: 420
+                )
+                RadialGradient(
+                    colors: [Color(hex: "2E6BFF").opacity(0.08), Color.clear],
+                    center: .bottomLeading, startRadius: 0, endRadius: 460
+                )
+            }
         }
         .ignoresSafeArea()
     }
@@ -226,9 +331,9 @@ struct ChipStyle: ViewModifier {
             }
         } else {
             content
-                .background(isSelected ? Color.brandLime : Color.brandNavyLight)
+                .background(isSelected ? Color.brandLime : Color.cardBackground)
                 .clipShape(Capsule())
-                .overlay(Capsule().stroke(Color.brandLime.opacity(0.4), lineWidth: 1))
+                .overlay(Capsule().stroke(Color.accentText.opacity(0.4), lineWidth: 1))
         }
     }
 }
@@ -241,7 +346,7 @@ struct PillStyle: ViewModifier {
                 .glassEffect(.regular, in: Capsule())
         } else {
             content
-                .background(Color.brandNavyLight)
+                .background(Color.cardBackground)
                 .clipShape(Capsule())
         }
     }

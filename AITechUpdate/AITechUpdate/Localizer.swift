@@ -105,6 +105,7 @@ enum Localizer {
         "On: a video starts playing as soon as its page opens. Off: you tap play yourself.":
             "Activé : la vidéo démarre dès l'ouverture de sa page. Désactivé : vous touchez Lecture vous-même.",
         "Festive lights": "Lumières des Fêtes",
+        "Dark Mode": "Mode sombre",
         "Festive app icon": "Icône des Fêtes",
         "Text size": "Taille du texte",
         "Small": "Petite",
@@ -125,6 +126,8 @@ enum Localizer {
         "App": "Application",
         "Version": "Version",
         "Channel": "Chaîne",
+        "Ask Siri: try 'What's the latest from AI Tech Update'":
+            "Demandez à Siri : « Quelle est la nouveauté sur AI Tech Update »",
         "System": "Système",
         "New story alerts": "Alertes de nouveaux articles",
         "Get a notification on this device when a new story appears in the feed.":

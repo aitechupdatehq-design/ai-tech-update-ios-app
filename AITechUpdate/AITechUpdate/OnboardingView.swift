@@ -46,7 +46,7 @@ struct OnboardingView: View {
                 HStack {
                     if page < steps.count - 1 {
                         Button("Skip") { finish() }
-                            .foregroundColor(.gray)
+                            .foregroundColor(.secondaryText)
                     }
                     Spacer()
                     Button(page == steps.count - 1 ? "Get Started" : "Next") {
@@ -74,7 +74,7 @@ struct OnboardingView: View {
             if let systemImage = step.systemImage {
                 Image(systemName: systemImage)
                     .font(.system(size: 52, weight: .semibold))
-                    .foregroundColor(Color.brandLime)
+                    .foregroundColor(Color.accentText)
                     .padding(30)
                     .modifier(GlassCircleStyle())
                     .accessibilityHidden(true)
@@ -89,12 +89,12 @@ struct OnboardingView: View {
             Text(step.title)
                 .font(.title2)
                 .fontWeight(.bold)
-                .foregroundColor(.white)
+                .foregroundColor(.primaryText)
                 .multilineTextAlignment(.center)
 
             Text(step.body)
                 .font(.body)
-                .foregroundColor(.gray)
+                .foregroundColor(.secondaryText)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
 

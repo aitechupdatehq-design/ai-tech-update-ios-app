@@ -81,8 +81,11 @@ struct AirPlayButton: UIViewRepresentable {
     func makeUIView(context: Context) -> AVRoutePickerView {
         let picker = AVRoutePickerView()
         picker.prioritizesVideoDevices = true
-        picker.activeTintColor = UIColor(Color.brandLime)
-        picker.tintColor = .white
+        picker.activeTintColor = UIColor(Color.accentText)
+        // The picker sits on the app background (not on the player), so
+        // its idle colour is the system label colour: white in dark
+        // mode, navy in light mode.
+        picker.tintColor = .label
         return picker
     }
 
@@ -122,11 +125,11 @@ struct VideoDetailView: View {
                         .frame(width: 30, height: 30)
                     Text(L("Watch on Apple TV"))
                         .font(.subheadline)
-                        .foregroundColor(.white)
+                        .foregroundColor(.primaryText)
                     Spacer()
                     Text(L("Start the video, then tap the AirPlay icon"))
                         .font(.caption)
-                        .foregroundColor(.gray)
+                        .foregroundColor(.secondaryText)
                         .multilineTextAlignment(.trailing)
                 }
                 .padding(.horizontal, 4)
@@ -135,7 +138,7 @@ struct VideoDetailView: View {
                 Text(video.title)
                     .font(.title3)
                     .fontWeight(.bold)
-                    .foregroundColor(.white)
+                    .foregroundColor(.primaryText)
                 HStack(spacing: 6) {
                     Text(video.publishedAt)
                     if video.durationSeconds > 0 {
@@ -145,18 +148,18 @@ struct VideoDetailView: View {
                     if video.isShort {
                         Text("·")
                         Text(L("Short"))
-                            .foregroundColor(Color.brandGold)
+                            .foregroundColor(Color.reportedText)
                     }
                 }
                 .font(.subheadline)
-                .foregroundColor(.gray)
+                .foregroundColor(.secondaryText)
                 HStack {
                     ForEach(video.categories) { category in
                         Text(L(category.rawValue))
                             .font(.caption)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
-                            .foregroundColor(Color.brandLime)
+                            .foregroundColor(Color.accentText)
                             .modifier(PillStyle())
                     }
                 }
@@ -165,12 +168,12 @@ struct VideoDetailView: View {
                         LabelBadgeView(label: article.label)
                         Text(article.excerpt)
                             .font(.subheadline)
-                            .foregroundColor(.gray)
+                            .foregroundColor(.secondaryText)
                             .lineLimit(3)
                         NavigationLink(value: article) {
                             Label(L("Read the full article"), systemImage: "doc.text")
                                 .font(.headline)
-                                .foregroundColor(Color.brandLime)
+                                .foregroundColor(Color.accentText)
                         }
                     }
                     .padding(14)
@@ -181,14 +184,14 @@ struct VideoDetailView: View {
                     Link(destination: video.watchURL) {
                         Label(L("Watch on YouTube"), systemImage: "play.rectangle.fill")
                             .font(.headline)
-                            .foregroundColor(Color.brandLime)
+                            .foregroundColor(Color.accentText)
                     }
                     .accessibilityLabel("Watch on YouTube")
                     ShareLink(item: video.watchURL, subject: Text(video.title),
                               message: Text("\(video.title) — via AI Tech Update")) {
                         Label(L("Share"), systemImage: "square.and.arrow.up")
                             .font(.headline)
-                            .foregroundColor(Color.brandLime)
+                            .foregroundColor(Color.accentText)
                     }
                     .accessibilityLabel("Share this video")
                     VideoBookmarkButton(video: video)
