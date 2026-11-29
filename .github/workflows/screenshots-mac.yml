@@ -58,15 +58,46 @@ jobs:
           sleep 2
           # Capture the app WINDOW ONLY by its CGWindowID — no Dock, no
           # desktop, exact window pixels even if the size was capped.
+          # Match the window by the app's PID (the CGWindow owner name of
+          # a Catalyst app is its display name, not the process name —
+          # matching on the name found nothing in run 2).
+          APP_PID=$(pgrep -x AITechUpdate | head -1)
+          if [ -z "$APP_PID" ]; then APP_PID=$(osascript -e 'tell application "System Events" to get unix id of process "AITechUpdate"'); fi
+          echo "App PID: $APP_PID"
           cat > /tmp/winid.swift <<'SWIFT'
           import CoreGraphics
+          import Foundation
+          let pid = Int32(CommandLine.arguments[1])!
           let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as! [[String: Any]]
-          for w in list where (w[kCGWindowOwnerName as String] as? String) == "AITechUpdate" {
-              if let n = w[kCGWindowNumber as String] { print(n); break }
+          var bestNum = 0
+          var bestArea = 0.0
+          for w in list {
+              if let ownerPid = w[kCGWindowOwnerPID as String] as? Int, ownerPid == Int(pid),
+                 let n = w[kCGWindowNumber as String] as? Int,
+                 let b = w[kCGWindowBounds as String] as? [String: Double] {
+                  let area = (b["Width"] ?? 0) * (b["Height"] ?? 0)
+                  if area > bestArea { bestArea = area; bestNum = n }
+              }
+          }
+          if bestNum > 0 { print(bestNum) }
+          SWIFT
+          WID=$(swift /tmp/winid.swift "$APP_PID")
+          echo "Window ID: $WID"
+          if [ -z "$WID" ]; then
+            echo "::error::No window found for PID $APP_PID. On-screen windows:"
+            cat > /tmp/winlist.swift <<'SWIFT'
+          import CoreGraphics
+          let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as! [[String: Any]]
+          for w in list {
+              let owner = w[kCGWindowOwnerName as String] as? String ?? "?"
+              let pid = w[kCGWindowOwnerPID as String] as? Int ?? -1
+              let n = w[kCGWindowNumber as String] as? Int ?? -1
+              print("owner=\(owner) pid=\(pid) win=\(n)")
           }
           SWIFT
-          WID=$(swift /tmp/winid.swift)
-          echo "Window ID: $WID"
+            swift /tmp/winlist.swift || true
+            exit 1
+          fi
           screencapture -x -l "$WID" app-screenshots-mac/01-home.png
           ls -la app-screenshots-mac
 
