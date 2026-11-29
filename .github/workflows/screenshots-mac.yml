@@ -37,51 +37,59 @@ jobs:
 
       - name: Launch the app and capture the window
         run: |
+          # Keep the Dock out of the shot.
+          defaults write com.apple.dock autohide -bool true
+          killall Dock || true
+          sleep 2
           APP_PATH=$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name "AITechUpdate.app" -maxdepth 3 | head -1)
           echo "App: $APP_PATH"
           open "$APP_PATH" --env UITEST_SCREENSHOTS=1 --args -hasCompletedSetup YES
           sleep 12
           mkdir -p app-screenshots-mac
-          # Size and position the window to an accepted App Store size.
+          # Size and position the window toward an accepted App Store size.
           osascript <<'OSA' || true
           tell application "System Events"
             tell process "AITechUpdate"
-              set position of window 1 to {60, 60}
+              set position of window 1 to {30, 30}
               set size of window 1 to {1440, 900}
             end tell
           end tell
           OSA
           sleep 2
-          BOUNDS=$(osascript <<'OSA'
-          tell application "System Events"
-            tell process "AITechUpdate"
-              set p to position of window 1
-              set s to size of window 1
-              return (item 1 of p as text) & "," & (item 2 of p as text) & "," & (item 1 of s as text) & "," & (item 2 of s as text)
-            end tell
-          end tell
-          OSA
-          )
-          echo "Window bounds (x,y,w,h): $BOUNDS"
-          X=$(echo "$BOUNDS" | cut -d, -f1); Y=$(echo "$BOUNDS" | cut -d, -f2)
-          W=$(echo "$BOUNDS" | cut -d, -f3); H=$(echo "$BOUNDS" | cut -d, -f4)
-          screencapture -x -R"$X,$Y,$W,$H" app-screenshots-mac/01-home.png
+          # Capture the app WINDOW ONLY by its CGWindowID — no Dock, no
+          # desktop, exact window pixels even if the size was capped.
+          cat > /tmp/winid.swift <<'SWIFT'
+          import CoreGraphics
+          let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as! [[String: Any]]
+          for w in list where (w[kCGWindowOwnerName as String] as? String) == "AITechUpdate" {
+              if let n = w[kCGWindowNumber as String] { print(n); break }
+          }
+          SWIFT
+          WID=$(swift /tmp/winid.swift)
+          echo "Window ID: $WID"
+          screencapture -x -l "$WID" app-screenshots-mac/01-home.png
           ls -la app-screenshots-mac
 
-      - name: Normalize and verify dimensions (1440x900)
+      - name: Normalize and verify dimensions (1440x900, no distortion)
         run: |
           for f in app-screenshots-mac/*.png; do
             [ -e "$f" ] || continue
             W=$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}')
             H=$(sips -g pixelHeight "$f" | awk '/pixelHeight/{print $2}')
-            echo "$f: ${W}x${H}"
-            if [ "$W" != "1440" ] || [ "$H" != "900" ]; then
-              echo "Normalizing $f to 1440x900"
-              sips -z 900 1440 "$f" --out "$f" >/dev/null
-              W=$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}')
-              H=$(sips -g pixelHeight "$f" | awk '/pixelHeight/{print $2}')
-              echo "$f after normalize: ${W}x${H}"
+            echo "$f captured: ${W}x${H}"
+            if [ "$W" -gt 1440 ] || [ "$H" -gt 900 ]; then
+              echo "Cropping $f to 1440x900 (center)"
+              sips --cropToHeightWidth 900 1440 "$f" --out "$f" >/dev/null
             fi
+            W=$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}')
+            H=$(sips -g pixelHeight "$f" | awk '/pixelHeight/{print $2}')
+            if [ "$W" -lt 1440 ] || [ "$H" -lt 900 ]; then
+              echo "Padding $f to 1440x900 with the app navy (no stretching)"
+              sips --padToHeightWidth 900 1440 --padColor 08142A "$f" --out "$f" >/dev/null
+            fi
+            W=$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}')
+            H=$(sips -g pixelHeight "$f" | awk '/pixelHeight/{print $2}')
+            echo "$f final: ${W}x${H}"
             if [ "$W" != "1440" ] || [ "$H" != "900" ]; then
               echo "::error::$f is ${W}x${H}, expected 1440x900"
               exit 1
