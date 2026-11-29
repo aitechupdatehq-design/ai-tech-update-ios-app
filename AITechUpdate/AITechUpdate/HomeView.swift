@@ -8,6 +8,7 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject private var store: ContentStore
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @AppStorage("appLanguage") private var appLanguage = "system"
     @State private var recentFilter: RecentFilter = .all
 
     private var recentVideos: [Video] {
@@ -30,7 +31,7 @@ struct HomeView: View {
 
                     // Recent, with in-place category filtering.
                     VStack(alignment: .leading, spacing: 12) {
-                        SectionHeaderView(title: "Recent", subtitle: "The latest from the channel — tap a filter to narrow it down")
+                        SectionHeaderView(title: L("Recent"), subtitle: L("The latest from the channel — tap a filter to narrow it down"))
                         filterChips
                         if recentVideos.isEmpty {
                             ContentUnavailableView(
@@ -53,14 +54,14 @@ struct HomeView: View {
 
                     if !shorts.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
-                            SectionHeaderView(title: "Shorts", subtitle: "Quick vertical videos, under a minute")
+                            SectionHeaderView(title: L("Shorts"), subtitle: L("Quick vertical videos, under a minute"))
                             ShortsRailView(videos: shorts)
                         }
                     }
 
                     if !latestArticles.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
-                            SectionHeaderView(title: "Latest Articles", subtitle: "Written stories from the website")
+                            SectionHeaderView(title: L("Latest Articles"), subtitle: L("Written stories from the website"))
                             LazyVGrid(columns: cardColumns(for: sizeClass), spacing: 12) {
                                 ForEach(latestArticles) { article in
                                     NavigationLink(value: article) {
@@ -76,7 +77,7 @@ struct HomeView: View {
             }
             .background(BrandBackground())
             .refreshable { await store.refresh() }
-            .navigationTitle("Home")
+            .navigationTitle(L("Home"))
             .navigationDestination(for: Video.self) { video in
                 VideoDetailView(video: video)
             }
@@ -90,7 +91,7 @@ struct HomeView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(RecentFilter.allCases) { filter in
-                    CategoryChip(title: filter.rawValue, isSelected: recentFilter == filter) {
+                    CategoryChip(title: L(filter.rawValue), isSelected: recentFilter == filter) {
                         recentFilter = filter
                     }
                 }

@@ -7,9 +7,12 @@ import SwiftUI
 /// Rumour — before you ever open the story.
 struct ReadView: View {
     @EnvironmentObject private var store: ContentStore
+    @EnvironmentObject private var bookmarks: BookmarksStore
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @AppStorage("appLanguage") private var appLanguage = "system"
     @State private var query = ""
     @State private var selected: Category?
+    @State private var savedOnly = false
 
     private var filtered: [Article] {
         store.articles.filter { article in
@@ -17,7 +20,8 @@ struct ReadView: View {
                 || article.title.localizedCaseInsensitiveContains(query)
                 || article.paragraphs.joined(separator: " ").localizedCaseInsensitiveContains(query)
             let matchesCategory = selected.map { article.categories.contains($0) } ?? true
-            return matchesQuery && matchesCategory
+            let matchesSaved = !savedOnly || bookmarks.isArticleSaved(article.id)
+            return matchesQuery && matchesCategory && matchesSaved
         }
     }
 
@@ -27,11 +31,14 @@ struct ReadView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            CategoryChip(title: "All", isSelected: selected == nil) {
+                            CategoryChip(title: L("All"), isSelected: selected == nil) {
                                 selected = nil
                             }
+                            CategoryChip(title: L("Saved"), isSelected: savedOnly) {
+                                savedOnly.toggle()
+                            }
                             ForEach(Category.allCases) { category in
-                                CategoryChip(title: category.rawValue, isSelected: selected == category) {
+                                CategoryChip(title: L(category.rawValue), isSelected: selected == category) {
                                     selected = (selected == category) ? nil : category
                                 }
                             }
@@ -60,7 +67,7 @@ struct ReadView: View {
             }
             .background(BrandBackground())
             .refreshable { await store.refresh() }
-            .navigationTitle("Read")
+            .navigationTitle(L("Read"))
             .navigationDestination(for: Article.self) { article in
                 ArticleReaderView(article: article)
             }
@@ -97,7 +104,7 @@ struct ArticleCardView: View {
                 .font(.subheadline)
                 .foregroundColor(.gray)
                 .lineLimit(2)
-            Text(article.categories.map(\.rawValue).joined(separator: " · "))
+            Text(article.categories.map { L($0.rawValue) }.joined(separator: " · "))
                 .font(.caption)
                 .foregroundColor(Color.brandLime)
                 .lineLimit(1)
@@ -113,6 +120,7 @@ struct ArticleCardView: View {
 // MARK: - Article reader
 
 struct ArticleReaderView: View {
+    @AppStorage("appLanguage") private var appLanguage = "system"
     let article: Article
 
     var body: some View {
@@ -141,32 +149,33 @@ struct ArticleReaderView: View {
                     .background(Color.white.opacity(0.2))
                 if let videoURL = article.videoURL {
                     Link(destination: videoURL) {
-                        Label("Watch the video on YouTube", systemImage: "play.rectangle.fill")
+                        Label(L("Watch the video on YouTube"), systemImage: "play.rectangle.fill")
                             .font(.headline)
                             .foregroundColor(Color.brandLime)
                     }
                     .accessibilityLabel("Watch the video on YouTube")
                 }
                 Link(destination: Channel.websiteURL) {
-                    Label("Read on the AI Tech Update website", systemImage: "globe")
+                    Label(L("Read on the AI Tech Update website"), systemImage: "globe")
                         .font(.headline)
                         .foregroundColor(Color.brandLime)
                 }
                 .accessibilityLabel("Read on the AI Tech Update website")
                 ShareLink(item: article.videoURL ?? Channel.websiteURL, subject: Text(article.title),
                           message: Text("\(article.title) — via AI Tech Update")) {
-                    Label("Share this story", systemImage: "square.and.arrow.up")
+                    Label(L("Share this story"), systemImage: "square.and.arrow.up")
                         .font(.headline)
                         .foregroundColor(Color.brandLime)
                 }
                 .accessibilityLabel("Share this story")
+                ArticleBookmarkButton(article: article)
             }
             .padding()
             .frame(maxWidth: 780, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .center)
         }
         .background(BrandBackground())
-        .navigationTitle("Article")
+        .navigationTitle(L("Article"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }

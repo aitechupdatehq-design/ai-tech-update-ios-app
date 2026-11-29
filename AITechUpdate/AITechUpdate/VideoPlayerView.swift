@@ -93,6 +93,7 @@ struct AirPlayButton: UIViewRepresentable {
 
 struct VideoDetailView: View {
     @EnvironmentObject private var store: ContentStore
+    @AppStorage("appLanguage") private var appLanguage = "system"
     let video: Video
 
     /// The written article for this video, when the story has one.
@@ -119,11 +120,11 @@ struct VideoDetailView: View {
                 HStack(spacing: 10) {
                     AirPlayButton()
                         .frame(width: 30, height: 30)
-                    Text("Watch on Apple TV")
+                    Text(L("Watch on Apple TV"))
                         .font(.subheadline)
                         .foregroundColor(.white)
                     Spacer()
-                    Text("Start the video, then tap the AirPlay icon")
+                    Text(L("Start the video, then tap the AirPlay icon"))
                         .font(.caption)
                         .foregroundColor(.gray)
                         .multilineTextAlignment(.trailing)
@@ -143,7 +144,7 @@ struct VideoDetailView: View {
                     }
                     if video.isShort {
                         Text("·")
-                        Text("Short")
+                        Text(L("Short"))
                             .foregroundColor(Color.brandGold)
                     }
                 }
@@ -151,7 +152,7 @@ struct VideoDetailView: View {
                 .foregroundColor(.gray)
                 HStack {
                     ForEach(video.categories) { category in
-                        Text(category.rawValue)
+                        Text(L(category.rawValue))
                             .font(.caption)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
@@ -167,7 +168,7 @@ struct VideoDetailView: View {
                             .foregroundColor(.gray)
                             .lineLimit(3)
                         NavigationLink(value: article) {
-                            Label("Read the full article", systemImage: "doc.text")
+                            Label(L("Read the full article"), systemImage: "doc.text")
                                 .font(.headline)
                                 .foregroundColor(Color.brandLime)
                         }
@@ -178,22 +179,23 @@ struct VideoDetailView: View {
                 }
                 HStack(spacing: 20) {
                     Link(destination: video.watchURL) {
-                        Label("Watch on YouTube", systemImage: "play.rectangle.fill")
+                        Label(L("Watch on YouTube"), systemImage: "play.rectangle.fill")
                             .font(.headline)
                             .foregroundColor(Color.brandLime)
                     }
                     .accessibilityLabel("Watch on YouTube")
                     ShareLink(item: video.watchURL, subject: Text(video.title),
                               message: Text("\(video.title) — via AI Tech Update")) {
-                        Label("Share", systemImage: "square.and.arrow.up")
+                        Label(L("Share"), systemImage: "square.and.arrow.up")
                             .font(.headline)
                             .foregroundColor(Color.brandLime)
                     }
                     .accessibilityLabel("Share this video")
+                    VideoBookmarkButton(video: video)
                 }
                 if !moreLikeThis.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        SectionHeaderView(title: "More Like This")
+                        SectionHeaderView(title: L("More Like This"))
                         LazyVStack(spacing: 12) {
                             ForEach(moreLikeThis) { other in
                                 NavigationLink(value: other) {
@@ -211,7 +213,7 @@ struct VideoDetailView: View {
             .frame(maxWidth: .infinity, alignment: .center)
         }
         .background(BrandBackground())
-        .navigationTitle("Watch")
+        .navigationTitle(L("Watch"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }

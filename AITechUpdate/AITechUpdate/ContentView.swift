@@ -1,14 +1,16 @@
 import SwiftUI
 
-/// App shell: four tabs — Home, Watch, Read, About — over one shared
-/// ContentStore (bundled data, upgraded to the shared feed when available).
-/// Launch flow: a brief branded splash, then the setup walkthrough on first
-/// launch only, then the tabs.
+/// App shell: six tabs — Home, Watch, Read, Search, About, Settings — over
+/// one shared ContentStore (bundled data, upgraded to the shared feed when
+/// available). Launch flow: a brief branded splash, then the setup
+/// walkthrough on first launch only, then the tabs.
 struct ContentView: View {
     @StateObject private var store = ContentStore()
     @StateObject private var membership = MembershipStore()
+    @StateObject private var bookmarks = BookmarksStore()
     @AppStorage("hasCompletedSetup") private var hasCompletedSetup = false
     @AppStorage("textSize") private var textSize = "system"
+    @AppStorage("appLanguage") private var appLanguage = "system"
     @State private var showSplash = true
 
     /// True only when the screenshot UI tests launch the app (they set
@@ -33,23 +35,51 @@ struct ContentView: View {
             TabView {
                 HomeView()
                     .tabItem {
-                        Label("Home", systemImage: "house.fill")
+                        Label {
+                            Text(L("Home"))
+                        } icon: {
+                            Image(systemName: "house.fill")
+                        }
                     }
                 WatchView()
                     .tabItem {
-                        Label("Watch", systemImage: "play.rectangle")
+                        Label {
+                            Text(L("Watch"))
+                        } icon: {
+                            Image(systemName: "play.rectangle")
+                        }
                     }
                 ReadView()
                     .tabItem {
-                        Label("Read", systemImage: "book")
+                        Label {
+                            Text(L("Read"))
+                        } icon: {
+                            Image(systemName: "book")
+                        }
+                    }
+                SearchView()
+                    .tabItem {
+                        Label {
+                            Text(L("Search"))
+                        } icon: {
+                            Image(systemName: "magnifyingglass")
+                        }
                     }
                 ChannelView()
                     .tabItem {
-                        Label("About", systemImage: "info.circle")
+                        Label {
+                            Text(L("About"))
+                        } icon: {
+                            Image(systemName: "info.circle")
+                        }
                     }
                 SettingsView()
                     .tabItem {
-                        Label("Settings", systemImage: "gearshape.fill")
+                        Label {
+                            Text(L("Settings"))
+                        } icon: {
+                            Image(systemName: "gearshape.fill")
+                        }
                     }
             }
             .tint(Color.brandLime)
@@ -57,6 +87,7 @@ struct ContentView: View {
             .modifier(TextSizeModifier(size: dynamicTypeSize))
             .environmentObject(store)
             .environmentObject(membership)
+            .environmentObject(bookmarks)
 
             if !hasCompletedSetup && !showSplash && !isScreenshotRun {
                 OnboardingView()

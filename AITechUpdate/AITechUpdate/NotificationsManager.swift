@@ -1,0 +1,112 @@
+import Foundation
+import BackgroundTasks
+import UserNotifications
+
+// MARK: - New-story alerts (local notifications, no server)
+
+/// How "New story alerts" works without any push server: iOS wakes the
+/// app in the background from time to time (BGAppRefreshTask), the app
+/// fetches the same public content feed it always reads, and if the
+/// newest story is one it hasn't seen before, it posts a *local*
+/// notification with that story's title. No accounts, no tokens, no
+/// server — the feed itself is the trigger.
+///
+/// The Settings toggle stores its state in the "storyAlertsEnabled"
+/// user default; the background check reads the same key, and foreground
+/// feed refreshes keep the last-seen marker current so a story the user
+/// has already seen in the app never triggers an alert afterwards.
+enum NotificationsManager {
+    static let taskIdentifier = "com.aitechupdate.app.feedrefresh"
+    static let alertsEnabledKey = "storyAlertsEnabled"
+    static let lastSeenStoryIDKey = "lastSeenStoryID"
+
+    static var alertsEnabled: Bool {
+        UserDefaults.standard.bool(forKey: alertsEnabledKey)
+    }
+
+    // MARK: Background refresh registration and scheduling
+
+    /// Must be called before the app finishes launching (the App's init
+    /// does), or BGTaskScheduler refuses the registration.
+    static func registerBackgroundTask() {
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: taskIdentifier, using: nil) { task in
+            guard let refreshTask = task as? BGAppRefreshTask else {
+                task.setTaskCompleted(success: false)
+                return
+            }
+            handleAppRefresh(task: refreshTask)
+        }
+    }
+
+    /// Ask iOS for a background slot. The system decides when (based on
+    /// how the app is used); the earliest date is a floor, not a promise.
+    static func scheduleBackgroundRefresh() {
+        let request = BGAppRefreshTaskRequest(identifier: taskIdentifier)
+        request.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
+        try? BGTaskScheduler.shared.submit(request)
+    }
+
+    private static func handleAppRefresh(task: BGAppRefreshTask) {
+        // Chain the next refresh first, so the cadence survives this run.
+        scheduleBackgroundRefresh()
+        let work = Task {
+            await checkForNewStories()
+            task.setTaskCompleted(success: true)
+        }
+        task.expirationHandler = {
+            work.cancel()
+            task.setTaskCompleted(success: false)
+        }
+    }
+
+    // MARK: Permission
+
+    /// Asks for notification permission. Called when the user turns the
+    /// Settings toggle on; the answer only matters if alerts stay enabled.
+    static func requestAuthorization() async -> Bool {
+        let center = UNUserNotificationCenter.current()
+        return (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+    }
+
+    // MARK: The check
+
+    /// Fetches the feed and alerts if its newest story is new to us.
+    /// Always records the newest story as seen (and mirrors it to the
+    /// widget's shared data); only posts a notification when there was a
+    /// previous marker, it differs, and alerts are enabled — so the very
+    /// first background run seeds the marker silently instead of alerting
+    /// about a story that isn't actually new.
+    static func checkForNewStories() async {
+        var request = URLRequest(url: FeedConfig.contentFeedURL)
+        request.timeoutInterval = FeedConfig.fetchTimeout
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+            return
+        }
+        let items = FeedDecoder.decode(data)
+        guard let newest = items.first else { return }
+
+        SharedData.saveLatestStory(title: newest.title, date: newest.date)
+
+        let defaults = UserDefaults.standard
+        let lastSeen = defaults.string(forKey: lastSeenStoryIDKey)
+        defaults.set(newest.id, forKey: lastSeenStoryIDKey)
+
+        guard let lastSeen, lastSeen != newest.id, alertsEnabled else { return }
+        postNotification(storyTitle: newest.title)
+    }
+
+    private static func postNotification(storyTitle: String) {
+        let content = UNMutableNotificationContent()
+        content.title = "New from AI Tech Update"
+        content.body = storyTitle
+        content.sound = .default
+        let request = UNNotificationRequest(
+            identifier: UUID().uuidString,
+            content: content,
+            trigger: nil // Deliver immediately.
+        )
+        UNUserNotificationCenter.current().add(request)
+    }
+}

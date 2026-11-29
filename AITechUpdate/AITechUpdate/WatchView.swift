@@ -7,12 +7,15 @@ import SwiftUI
 /// picking a category switches to a single results list.
 struct WatchView: View {
     @EnvironmentObject private var store: ContentStore
+    @EnvironmentObject private var bookmarks: BookmarksStore
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @AppStorage("appLanguage") private var appLanguage = "system"
     @State private var query = ""
     @State private var selected: Category?
+    @State private var savedOnly = false
 
     private var isFiltering: Bool {
-        !query.isEmpty || selected != nil
+        !query.isEmpty || selected != nil || savedOnly
     }
 
     private var filtered: [Video] {
@@ -20,7 +23,8 @@ struct WatchView: View {
             let matchesQuery = query.isEmpty
                 || video.title.localizedCaseInsensitiveContains(query)
             let matchesCategory = selected.map { video.categories.contains($0) } ?? true
-            return matchesQuery && matchesCategory
+            let matchesSaved = !savedOnly || bookmarks.isVideoSaved(video.id)
+            return matchesQuery && matchesCategory && matchesSaved
         }
     }
 
@@ -37,12 +41,12 @@ struct WatchView: View {
                     } else {
                         if !shorts.isEmpty {
                             VStack(alignment: .leading, spacing: 10) {
-                                SectionHeaderView(title: "Shorts", subtitle: "Quick vertical videos, under a minute")
+                                SectionHeaderView(title: L("Shorts"), subtitle: L("Quick vertical videos, under a minute"))
                                 ShortsRailView(videos: shorts)
                             }
                         }
                         VStack(alignment: .leading, spacing: 10) {
-                            SectionHeaderView(title: "Videos", subtitle: "Full-length videos from the channel")
+                            SectionHeaderView(title: L("Videos"), subtitle: L("Full-length videos from the channel"))
                             resultsSection(longForm)
                         }
                     }
@@ -51,7 +55,7 @@ struct WatchView: View {
             }
             .background(BrandBackground())
             .refreshable { await store.refresh() }
-            .navigationTitle("Watch")
+            .navigationTitle(L("Watch"))
             .navigationDestination(for: Video.self) { video in
                 VideoDetailView(video: video)
             }
@@ -65,11 +69,14 @@ struct WatchView: View {
     private var categoryChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                CategoryChip(title: "All", isSelected: selected == nil) {
+                CategoryChip(title: L("All"), isSelected: selected == nil) {
                     selected = nil
                 }
+                CategoryChip(title: L("Saved"), isSelected: savedOnly) {
+                    savedOnly.toggle()
+                }
                 ForEach(Category.allCases) { category in
-                    CategoryChip(title: category.rawValue, isSelected: selected == category) {
+                    CategoryChip(title: L(category.rawValue), isSelected: selected == category) {
                         selected = (selected == category) ? nil : category
                     }
                 }
@@ -157,13 +164,13 @@ struct VideoCardView: View {
                     }
                     if video.isShort {
                         Text("·")
-                        Text("Short")
+                        Text(L("Short"))
                             .foregroundColor(Color.brandGold)
                     }
                 }
                 .font(.caption)
                 .foregroundColor(.gray)
-                Text(video.categories.map(\.rawValue).joined(separator: " · "))
+                Text(video.categories.map { L($0.rawValue) }.joined(separator: " · "))
                     .font(.caption)
                     .foregroundColor(Color.brandLime)
                     .lineLimit(1)
@@ -177,8 +184,8 @@ struct VideoCardView: View {
     }
 }
 
-/// Vertical card for Shorts: a tall thumbnail with the title underneath,
-/// sized for a horizontal rail.
+/// Vertical card for Shorts: a tall 9:16 thumbnail with the title
+/// underneath, sized for a horizontal rail.
 struct ShortCardView: View {
     let video: Video
 
@@ -193,7 +200,7 @@ struct ShortCardView: View {
                         .foregroundColor(Color.brandLime.opacity(0.5))
                 }
             }
-            .frame(width: 104, height: 156)
+            .frame(width: 104, height: 185)
             .clipShape(RoundedRectangle(cornerRadius: 10))
             .accessibilityHidden(true)
             Text(video.title)

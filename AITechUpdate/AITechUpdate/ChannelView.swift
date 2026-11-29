@@ -9,6 +9,7 @@ struct ChannelView: View {
     @EnvironmentObject private var store: ContentStore
     @EnvironmentObject private var membership: MembershipStore
     @AppStorage("hasCompletedSetup") private var hasCompletedSetup = false
+    @AppStorage("appLanguage") private var appLanguage = "system"
 
     var body: some View {
         NavigationStack {
@@ -21,33 +22,33 @@ struct ChannelView: View {
 
                     VStack(spacing: 12) {
                         Link(destination: Channel.subscribeURL) {
-                            Label("Subscribe on YouTube", systemImage: "play.rectangle.fill")
+                            Label(L("Subscribe on YouTube"), systemImage: "play.rectangle.fill")
                                 .frame(maxWidth: .infinity)
                                 .foregroundColor(Color.brandNavy)
                         }
                         .glassButton(prominent: true)
                         .tint(Color.brandLime)
                         Link(destination: Channel.channelURL) {
-                            Label("Open the channel", systemImage: "person.crop.circle")
+                            Label(L("Open the channel"), systemImage: "person.crop.circle")
                                 .frame(maxWidth: .infinity)
                         }
                         .glassButton()
                         Link(destination: Channel.websiteURL) {
-                            Label("Visit the website", systemImage: "globe")
+                            Label(L("Visit the website"), systemImage: "globe")
                                 .frame(maxWidth: .infinity)
                         }
                         .glassButton()
                         NavigationLink {
                             SupportView()
                         } label: {
-                            Label("Support the channel", systemImage: "heart.fill")
+                            Label(L("Support the channel"), systemImage: "heart.fill")
                                 .frame(maxWidth: .infinity)
                         }
                         .glassButton()
                         Button {
                             hasCompletedSetup = false
                         } label: {
-                            Label("Replay the setup walkthrough", systemImage: "sparkles")
+                            Label(L("Replay the setup walkthrough"), systemImage: "sparkles")
                                 .frame(maxWidth: .infinity)
                         }
                         .glassButton()
@@ -57,7 +58,7 @@ struct ChannelView: View {
                     // How the channel labels its stories — the honesty system,
                     // explained in plain language.
                     VStack(alignment: .leading, spacing: 10) {
-                        SectionHeaderView(title: "How Stories Are Labelled", subtitle: "Every story carries one of these")
+                        SectionHeaderView(title: L("How Stories Are Labelled"), subtitle: L("Every story carries one of these"))
                         labelRow(label: "Confirmed", explanation: "Announced by Apple or the company itself — facts on the record.")
                         labelRow(label: "Reported", explanation: "From named reporting (for example, Bloomberg). Solid, but not announced.")
                         labelRow(label: "Rumour", explanation: "Unconfirmed reports and speculation — labelled, never presented as fact.")
@@ -87,7 +88,7 @@ struct ChannelView: View {
                 .padding()
             }
             .background(BrandBackground())
-            .navigationTitle("About")
+            .navigationTitle(L("About"))
         }
     }
 

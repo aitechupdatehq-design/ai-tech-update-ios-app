@@ -9,6 +9,13 @@ import Foundation
 
 enum VideoData {
     static let videos: [Video] = [
+        Video(id: "mChvU4nVIMA", title: "GPT-6.2 Limits Drain Faster Now — Here's Why", publishedAt: "2026-11-29", thumbnailURL: "https://i.ytimg.com/vi/mChvU4nVIMA/hqdefault.jpg", durationSeconds: 36, categories: [.ai, .news], isShort: true),
+        Video(id: "pymFG3w5JwY", title: "OpenAI Countersues Apple — What Each Side Claims", publishedAt: "2026-11-29", thumbnailURL: "https://i.ytimg.com/vi/pymFG3w5JwY/hqdefault.jpg", durationSeconds: 43, categories: [.ai, .news], isShort: true),
+        Video(id: "HXrJWawPQNg", title: "We Built an App — Something Special Is Coming", publishedAt: "2026-11-29", thumbnailURL: "https://i.ytimg.com/vi/HXrJWawPQNg/hqdefault.jpg", durationSeconds: 39, categories: [.news], isShort: true),
+        Video(id: "XeSIi9dzY1o", title: "Something Special Is Coming to AI Tech Update", publishedAt: "2026-11-29", thumbnailURL: "https://i.ytimg.com/vi/XeSIi9dzY1o/hqdefault.jpg", durationSeconds: 63, categories: [.news]),
+        Video(id: "F5WYAtgePTY", title: "GPT-6.2 Is Now in ChatGPT — What's Actually Better", publishedAt: "2026-11-27", thumbnailURL: "https://i.ytimg.com/vi/F5WYAtgePTY/hqdefault.jpg", durationSeconds: 186, categories: [.ai, .news]),
+        Video(id: "ihiDPhqBeg8", title: "OpenAI Admits a Billing Mistake — Your GPT-6.2 Limits Now Drain Faster", publishedAt: "2026-11-27", thumbnailURL: "https://i.ytimg.com/vi/ihiDPhqBeg8/hqdefault.jpg", durationSeconds: 113, categories: [.ai, .news]),
+        Video(id: "XthLzt0WC3k", title: "GPT-6 Just Designed Proteins That Worked in a Real Lab", publishedAt: "2026-11-27", thumbnailURL: "https://i.ytimg.com/vi/XthLzt0WC3k/hqdefault.jpg", durationSeconds: 175, categories: [.ai, .news]),
         Video(id: "BPruCj4FF64", title: "Las Vegas Grand Prix Streams FREE on Apple TV This Saturday", publishedAt: "2026-11-18", thumbnailURL: "https://i.ytimg.com/vi/BPruCj4FF64/hqdefault.jpg", durationSeconds: 41, categories: [.news], isShort: true),
         Video(id: "2Btovb8znR0", title: "You Can Now Fix Your Own iPhone Duo — Genuine Parts On Sale", publishedAt: "2026-11-18", thumbnailURL: "https://i.ytimg.com/vi/2Btovb8znR0/hqdefault.jpg", durationSeconds: 55, categories: [.news, .iphone], isShort: true),
         Video(id: "X2aDH9DjTSg", title: "HomeView + Apple TV 4K On Sale Today — Both $429 CAD", publishedAt: "2026-11-13", thumbnailURL: "https://i.ytimg.com/vi/X2aDH9DjTSg/hqdefault.jpg", durationSeconds: 187, categories: [.launches, .appleHome]),

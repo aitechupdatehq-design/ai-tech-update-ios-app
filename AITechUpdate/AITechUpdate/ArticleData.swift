@@ -7,6 +7,75 @@ import Foundation
 
 enum ArticleData {
     static let articles: [Article] = [
+        Article(id: "art-gpt62-limits-short", title: "GPT-6.2 Limits Drain Faster Now — Here's Why", byline: "AI Tech Update — November 29, 2026", label: "Reported", categories: [.ai, .news], videoID: "mChvU4nVIMA", paragraphs: [
+            "AI Tech Update — November 29, 2026",
+            "OpenAI has admitted a billing mistake at the GPT-6.2 launch: it under-counted how much usage the Astra and Sol models were actually using. Now that the counting is fixed, subscribers reach their usage limits about 40 percent faster on Astra and about 25 percent faster on Sol.",
+            "The figures come from OpenAI's Tibo Sottiaux, reported by Neowin. There are no back-charges for the mistake, and Go, Plus, Pro and Business users get one banked reset. Our full video on the channel breaks down what it means for your plan."
+        ]),
+        Article(id: "art-countersue-short", title: "OpenAI Countersues Apple — What Each Side Claims", byline: "AI Tech Update — November 29, 2026", label: "Reported", categories: [.ai, .news], videoID: "pymFG3w5JwY", paragraphs: [
+            "AI Tech Update — November 29, 2026",
+            "OpenAI and its hardware unit io Products filed counterclaims against Apple on November 27, 2026, in federal court in San Jose — alleging trade-secret theft, interference with contracts, and unfair competition under California law. The Financial Times reported the filing first; Reuters confirmed it the same day.",
+            "Those are allegations in a court filing, not established facts. Apple has responded publicly, saying the case is about OpenAI employees deliberately using Apple's secret and confidential information about unreleased technology, and calling the counterclaims a transparent attempt to distract from Apple's own lawsuit.",
+            "Both sides' claims remain unproven. A trial in the case is scheduled for July 19, 2027 — we will follow what the court actually decides."
+        ]),
+        Article(id: "art-app-short", title: "We Built an App — Something Special Is Coming", byline: "AI Tech Update — November 29, 2026", label: "Confirmed", categories: [.news], videoID: "HXrJWawPQNg", paragraphs: [
+            "AI Tech Update — November 29, 2026",
+            "AI Tech Update now has an app of its own. Our Short walks through it: watch every video and read every story right inside the app, with the same no hype, no fluff promise as the channel.",
+            "The app is free, with an optional AI Tech Update Plus membership inside for supporters. It is built and it is real — the full announcement is in our video 'Something Special Is Coming to AI Tech Update' on the channel."
+        ]),
+        Article(id: "art-app-teaser", title: "Something Special Is Coming — Our Own App", byline: "AI Tech Update — November 29, 2026", label: "Confirmed", categories: [.news], videoID: "XeSIi9dzY1o", paragraphs: [
+            "AI Tech Update — November 29, 2026",
+            "AI Tech Update has always lived on YouTube. Very soon, it is getting a home of its own.",
+            "We built an app — the AI Tech Update app for iPhone and iPad. Every video from the channel plays right inside it, and any video can be sent to your Apple TV with AirPlay. Every story is there to read, each one clearly labelled, so rumours are never passed off as fact. Canadian pricing stays up front, with the same no hype, no fluff promise as the channel.",
+            "The app is free to download. If you would like to support the channel, there is an optional membership inside — AI Tech Update Plus, with a supporter badge.",
+            "It is built, it is real, and it is almost here. Subscribe on YouTube so you hear about it first — the launch video lands the day the app goes live."
+        ]),
+        Article(id: "art-chatgpt-merged-limits", title: "ChatGPT's Chat and Work Are Merging — and Your Limits Are Merging With Them", byline: "AI Tech Update — November 27, 2026", label: "Confirmed", categories: [.ai, .news], videoID: nil, paragraphs: [
+            "AI Tech Update — November 27, 2026",
+            "OpenAI has begun rolling out a combined Chat and Work experience to a small group of Pro users. OpenAI product lead Thibault Sottiaux posted on X on November 24, 2026 that the rollout starts small, to learn from feedback before going broader.",
+            "The bigger change lands in December: OpenAI's Help Center says the usage allowance for Plus, Pro and Business plans will be shared across ChatGPT and Codex, measured in tokens, with the amount a request uses depending on the model and the task. Instant chat does not draw from the shared allowance. Your combined remaining usage and reset times will show in Settings, under Usage, and at the limit your options are to wait for the reset, upgrade, or buy credits for eligible features.",
+            "OpenAI's own expectation, from the Help Center: most users won't need to wait for their usage to reset more often than they do now. Reported by TechCrunch (Nov 25, 2026): a small fraction of the heaviest users may hit their limits sooner.",
+            "Not confirmed: no exact December start date and no per-plan token figures have been published, and no subscription price change has been announced.",
+            "Sources: Thibault Sottiaux on X (Nov 24, 2026); OpenAI Help Center, “Understanding ChatGPT and Codex usage limits” (updated Nov 24, 2026); TechCrunch (Nov 25, 2026)."
+        ]),
+        Article(id: "art-private-inference", title: "OpenAI Is Testing Private Inference — AI That Can't See Your Business Data While It Works", byline: "AI Tech Update — November 27, 2026", label: "Reported", categories: [.ai, .news], videoID: nil, paragraphs: [
+            "AI Tech Update — November 27, 2026",
+            "OpenAI is now testing Private Inference with a small group of business customers. Sam Altman posted on X on November 25, 2026 that the testing is underway as part of OpenAI Private Intelligence, saying stronger privacy protections will make frontier AI useful for a lot more work.",
+            "OpenAI's Private Intelligence page lists Private Inference as Alpha and API Preview: confidential computing designed to protect prompts and responses while the model processes them, on specially isolated hardware whose security can be independently verified. Altman also noted that Zero Data Retention with Private Safety Processing enables automated safety reviews without giving OpenAI personnel access to the underlying content.",
+            "Private Intelligence was first introduced at DevDay 2026 (September 29, 2026); this is the first public sign Private Inference has reached live customer testing.",
+            "The honest labels: this is alpha testing with a small group of businesses — not a consumer ChatGPT feature and not a general launch. No pricing, no supported-model list and no general-availability date have been published.",
+            "Sources: Sam Altman on X (Nov 25, 2026); OpenAI Private Intelligence product page; The Decoder (Nov 25, 2026)."
+        ]),
+        Article(id: "art-gpt62-in-chat", title: "GPT-6.2 Is Now in ChatGPT — What's Actually Better", byline: "AI Tech Update — November 27, 2026", label: "Confirmed", categories: [.ai, .news], videoID: "F5WYAtgePTY", paragraphs: [
+            "AI Tech Update — November 27, 2026",
+            "GPT-6.2 rolled out to the regular ChatGPT Chat tab on November 23, 2026, powered by a version of GPT-6.2 Sol tuned for everyday conversation.",
+            "It is available to Plus, Pro, Business and Enterprise users worldwide; Enterprise workspaces need an admin to enable it, and the rollout is gradual. Free and Go plans do not get it yet, and OpenAI has given no date for them. ChatGPT Work and Codex are unchanged by this release — GPT-6.2 arrived there on November 17.",
+            "In OpenAI's own internal tests (OpenAI's numbers, not independently verified), image understanding rose to 71.7% from 47.4% with GPT-6, following hard instructions rose to 78.1% from 62.5%, expert tasks at the lowest reasoning setting reached 65% from 52%, and web browsing scored 64.5% versus 54.4%. Teen-safety conversations met policy 91 to 94% of the time, up from 77 to 80%. ChatGPT can also now offer to notify you when a price drops.",
+            "Separately, it has been reported — not confirmed by OpenAI — that GPT-5.6 Sol and Terra retire on December 23, 2026; OpenAI's API deprecations page does not list a GPT-5.6 shutdown.",
+            "Source: OpenAI ChatGPT release notes, “GPT-6.2, now in the chat tab” (Nov 23, 2026)."
+        ]),
+        Article(id: "art-gpt62-billing", title: "OpenAI Admits a Billing Mistake — Your GPT-6.2 Limits Now Drain Faster", byline: "AI Tech Update — November 27, 2026", label: "Reported", categories: [.ai, .news], videoID: "ihiDPhqBeg8", paragraphs: [
+            "AI Tech Update — November 27, 2026",
+            "OpenAI has admitted a billing mistake at the GPT-6.2 launch: it under-counted GPT-6.2 Astra and Sol usage for most subscribers.",
+            "The error is now fixed, so the same work consumes more of a plan's usage allowance — users reach their limits about 40% faster on GPT-6.2 Astra and about 25% faster on GPT-6.2 Sol compared with last week.",
+            "OpenAI will not charge customers for the difference in past usage, other models are not affected, and subscription prices are not changing. To make up for it, everyone on Go, Plus, Pro and Business gets one banked reset.",
+            "As reported by Neowin (Nov 26, 2026), from OpenAI's Tibo Sottiaux on X."
+        ]),
+        Article(id: "art-gpt6-proteins", title: "GPT-6 Just Designed Proteins That Worked in a Real Lab", byline: "AI Tech Update — November 27, 2026", label: "Reported", categories: [.ai, .news], videoID: "XthLzt0WC3k", paragraphs: [
+            "AI Tech Update — November 27, 2026",
+            "OpenAI says its GPT-6 family can design new protein structures and amino-acid sequences using only reasoning and general-purpose coding tools, without calling specialized biology models to generate the designs.",
+            "In lab tests with research partner Onava, 322 minibinders designed from a pre-release GPT-6.2's 3D designs were tested against five targets, and 35 (10.9%) showed evidence of binding — 18 for IL-17A, 8 for VEGF-A, 5 for PD-L1, 3 for IL-7Rα and 1 for TrkA.",
+            "In a second experiment, GPT-6.2's new sequences bound in 75 of 88 designs for MDM2 (85%), 26 of 42 for VEGF-A (62%) and 8 of 59 for PD-1 (14%); 128 of 182 redesigned antibody loops (70%) showed signs of binding.",
+            "The honest labels: this is OpenAI's own preprint research (Nov 24, 2026), company-reported and not independently reproduced; specialized models supplied sequences for the 3D designs and helped select candidates; and OpenAI itself says predicting a complete protein structure remained a clear weakness.",
+            "Source: OpenAI, “GPT-6 models demonstrate intrinsic protein-design capabilities” (openai.com, Nov 24, 2026)."
+        ]),
+        Article(id: "art-devday-2026", title: "OpenAI DevDay 2026, Explained: Dots, GPT-6.1 Sol and Sign In With ChatGPT", byline: "AI Tech Update — November 27, 2026 (catch-up; event held September 29, 2026)", label: "Confirmed", categories: [.ai, .news], videoID: nil, paragraphs: [
+            "AI Tech Update — November 27, 2026 — a catch-up explainer of OpenAI's DevDay 2026, held September 29, 2026. This is not November news; it is an event the channel had not covered yet.",
+            "At DevDay 2026, OpenAI announced more than 20 updates across ChatGPT, Codex and its models. The headline was Dots: always-on agents that keep working on your behalf, available on Pro and Business Premium in eligible markets, with Enterprise, Edu and Healthcare able to try a beta their admin enables.",
+            "Codex now runs on a computer, remotely from a phone, or in the cloud from any device. Plugin extensions give developers a home in the ChatGPT sidebar with interactive panels, available to all plans. Sign in with ChatGPT lets you use your plan across 16 partners, including Devin, Notion and Vercel.",
+            "OpenAI also announced GPT-6.1 Sol, an Ultrafast speed tier with a Pro 500 plan, the Agents API in public beta and the Decisions API in limited preview. OpenAI says ChatGPT now has 1.2 billion weekly users.",
+            "Source: OpenAI, DevDay 2026 Recap (openai.com)."
+        ]),
         Article(id: "art-f1-academy", title: "Apple TV Becomes the New U.S. Home of F1 ACADEMY in 2027", byline: "AI Tech Update — November 19, 2026", label: "Confirmed", categories: [.news], videoID: nil, paragraphs: [
             "AI Tech Update — November 19, 2026",
             "Apple and F1 ACADEMY have announced that the all-female racing series will stream on Apple TV in the United States beginning in 2027.",

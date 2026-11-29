@@ -196,6 +196,13 @@ final class ContentStore: ObservableObject {
     /// Decodes feed JSON and, if it produced usable content, swaps it in.
     private func apply(feedData data: Data, saveToCache: Bool) {
         let items = FeedDecoder.decode(data)
+        // Mirror the newest story to the widget's shared data, and mark
+        // it as seen so the background new-story check never alerts the
+        // user about a story the app has already shown them.
+        if let newest = items.first {
+            SharedData.saveLatestStory(title: newest.title, date: newest.date)
+            UserDefaults.standard.set(newest.id, forKey: NotificationsManager.lastSeenStoryIDKey)
+        }
         let newVideos = FeedMapping.videos(from: items)
         let newArticles = FeedMapping.articles(from: items)
         guard !newVideos.isEmpty || !newArticles.isEmpty else { return }
