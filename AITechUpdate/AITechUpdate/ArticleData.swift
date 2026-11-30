@@ -7,6 +7,16 @@ import Foundation
 
 enum ArticleData {
     static let articles: [Article] = [
+        Article(id: "art-siri-ai-news", title: "Siri AI Will Now Cite Real Newsrooms — Apple Signs AP, BBC, CNN and More", byline: "AI Tech Update — November 30, 2026", label: "Confirmed", categories: [.news], videoID: nil, paragraphs: [
+            "AI Tech Update — November 30, 2026",
+            "Apple has announced commercial partnerships with news publishers to deliver news content inside Siri AI responses. Through the partnerships, past and real-time reporting from participating publications will be integrated into Siri AI's broad world knowledge responses — Apple says that lets Siri AI reference a broader set of up-to-date news sources and deliver responses that are more timely and accurate.",
+            "The first group Apple named includes the Associated Press, The Atlantic, the Australian Broadcasting Corporation, Axios, BBC, The Chosun Daily, CNN, Condé Nast, The Globe and Mail, The Guardian, Hearst, the Los Angeles Times, Newsmax, People Inc., Postmedia, RNZ, Sports Illustrated, Telegraph, the Toronto Star, The Washington Post and USA TODAY Co., among others. For Canadian readers, three of the named partners are Canadian: The Globe and Mail, Postmedia, and the Toronto Star. Apple says additional publishers are to come.",
+            "Apple notes that Siri AI, powered by Apple Intelligence, is its new, more capable and conversational version of Siri — with personal context understanding, broad world knowledge, onscreen awareness, and systemwide app actions. When users ask Siri AI for information, responses include links to the sources referenced to generate the answer, so users can tap through to read more directly on the publisher's platform.",
+            "Apple says that as Siri AI continues to roll out around the world, it will partner with additional global and regional publishers to deliver locally relevant news content in Siri AI responses.",
+            "On pricing: none was announced. Apple did not disclose financial terms for the partnerships in this announcement, and no product, subscription, or service pricing was included.",
+            "What this is — and isn't: this is a confirmed Apple announcement dated November 30, 2026 about publisher partnerships for Siri AI. It is not a new product, a software release date, or a pricing change, and Apple did not announce when any specific publisher's content will appear for any specific user — only that the programme begins with the publishers listed above.",
+            "Source: Apple Newsroom, “Apple partnerships expand access to news content in Siri AI responses” (Nov 30, 2026)."
+        ]),
         Article(id: "art-gpt62-limits-short", title: "GPT-6.2 Limits Drain Faster Now — Here's Why", byline: "AI Tech Update — November 29, 2026", label: "Reported", categories: [.ai, .news], videoID: "mChvU4nVIMA", paragraphs: [
             "AI Tech Update — November 29, 2026",
             "OpenAI has admitted a billing mistake at the GPT-6.2 launch: it under-counted how much usage the Astra and Sol models were actually using. Now that the counting is fixed, subscribers reach their usage limits about 40 percent faster on Astra and about 25 percent faster on Sol.",
