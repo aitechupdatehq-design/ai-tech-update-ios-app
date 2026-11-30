@@ -113,6 +113,7 @@ enum Localizer {
         "Large": "Grande",
         "Extra large": "Très grande",
         "Refresh stories on launch": "Actualiser les articles au lancement",
+        "Auto-refresh stories": "Actualiser automatiquement les articles",
         "Refresh stories now": "Actualiser les articles maintenant",
         "Stories in the app": "Articles dans l'application",
         "Source": "Source",

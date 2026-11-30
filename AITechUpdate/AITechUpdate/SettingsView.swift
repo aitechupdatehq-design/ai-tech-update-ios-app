@@ -16,6 +16,7 @@ struct SettingsView: View {
     @AppStorage("showFestiveLights") private var showFestiveLights = true
     @AppStorage("textSize") private var textSize = "system"
     @AppStorage("autoRefreshOnLaunch") private var autoRefreshOnLaunch = true
+    @AppStorage("autoRefreshStories") private var autoRefreshStories = true
     @AppStorage("hasCompletedSetup") private var hasCompletedSetup = false
     @AppStorage("appLanguage") private var appLanguage = "system"
     @AppStorage("storyAlertsEnabled") private var storyAlertsEnabled = false
@@ -107,6 +108,8 @@ struct SettingsView: View {
 
                 Section {
                     Toggle(L("Refresh stories on launch"), isOn: $autoRefreshOnLaunch)
+                        .foregroundColor(.primaryText)
+                    Toggle(L("Auto-refresh stories"), isOn: $autoRefreshStories)
                         .foregroundColor(.primaryText)
                     Button {
                         Task {

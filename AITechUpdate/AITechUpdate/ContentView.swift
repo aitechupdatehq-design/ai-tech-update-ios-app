@@ -129,13 +129,30 @@ struct ContentView: View {
             }
         }
         .preferredColorScheme(darkModeEnabled ? .dark : .light)
-        .onAppear { consumePendingAction() }
+        .onAppear {
+            consumePendingAction()
+            // The scene starts active without an onChange firing, so
+            // start the periodic auto-refresh loop here too (the store
+            // method cancels any loop already running, so this is safe
+            // alongside the scenePhase start below).
+            store.startAutoRefreshLoop()
+        }
         .onChange(of: scenePhase) { _, phase in
             // A Siri intent leaves its pending action in the App Group
             // suite just before the app comes forward — pick it up the
             // moment the scene activates (onAppear covers cold launch).
+            // Returning to the foreground also refreshes the feed when
+            // it's stale and (re)starts the periodic auto-refresh loop;
+            // leaving the foreground stops the loop, so auto-refresh
+            // only ever runs while the app is in use. Cold launch is
+            // not double-refreshed: this handler doesn't fire for the
+            // initial active phase, and the launch refresh covers it.
             if phase == .active {
                 consumePendingAction()
+                Task { await store.refreshOnForeground() }
+                store.startAutoRefreshLoop()
+            } else {
+                store.stopAutoRefreshLoop()
             }
         }
     }

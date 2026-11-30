@@ -181,6 +181,54 @@ final class ContentStore: ObservableObject {
         await refresh()
     }
 
+    // MARK: Auto-refresh (foreground return + periodic)
+
+    /// The Settings toggle "Auto-refresh stories" (default on). Gates
+    /// both the foreground refresh and the periodic loop below; the
+    /// launch refresh keeps following its own toggle above.
+    private var autoRefreshStoriesEnabled: Bool {
+        UserDefaults.standard.object(forKey: "autoRefreshStories") as? Bool ?? true
+    }
+
+    /// Foreground refresh: when the app comes back to the foreground,
+    /// refresh only if the last successful refresh is more than
+    /// 5 minutes old, so a quick trip to another app doesn't refetch.
+    /// Cold launch never reaches this — the launch refresh covers it.
+    func refreshOnForeground() async {
+        guard autoRefreshStoriesEnabled else { return }
+        if let lastRefreshed, Date().timeIntervalSince(lastRefreshed) < 5 * 60 {
+            return
+        }
+        await refresh()
+    }
+
+    /// The running periodic-refresh loop, if any (see below).
+    private var autoRefreshTask: Task<Void, Never>?
+
+    /// Starts the periodic refresh loop: every 15 minutes, refresh the
+    /// feed. ContentView starts it when the scene becomes active (and
+    /// on first appearance) and stops it when the scene leaves the
+    /// foreground, so it only ever runs while the app is in use. Each
+    /// pass re-checks the "Auto-refresh stories" toggle, so turning the
+    /// toggle off in Settings stops future passes without a relaunch.
+    func startAutoRefreshLoop() {
+        autoRefreshTask?.cancel()
+        autoRefreshTask = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(15 * 60))
+                guard !Task.isCancelled else { return }
+                guard self.autoRefreshStoriesEnabled else { continue }
+                await self.refresh()
+            }
+        }
+    }
+
+    /// Stops the periodic refresh loop (app left the foreground).
+    func stopAutoRefreshLoop() {
+        autoRefreshTask?.cancel()
+        autoRefreshTask = nil
+    }
+
     /// Manual refresh — pull-to-refresh and the Settings button. Always runs.
     func refresh() async {
         var request = URLRequest(url: FeedConfig.contentFeedURL)
