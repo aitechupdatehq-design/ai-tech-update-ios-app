@@ -11,7 +11,7 @@ import Combine
 /// or returns nothing usable, the bundled data (VideoData / ArticleData)
 /// is used instead, so the app always works — including offline.
 enum FeedConfig {
-    static let contentFeedURL = URL(string: "https://raw.githubusercontent.com/aitechupdatehq-design/ai-tech-update-content/main/content.json")!
+    static let contentFeedURL = URL(string: "https://basxgjldmehvfoduhhfy.supabase.co/storage/v1/object/public/feed/content.json")!
     /// How long to wait before giving up and keeping the current data.
     static let fetchTimeout: TimeInterval = 10
 }
