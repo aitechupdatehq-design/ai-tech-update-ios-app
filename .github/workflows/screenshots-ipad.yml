@@ -13,7 +13,7 @@ on:
 jobs:
   screenshots-ipad:
     name: Capture App Store screenshot (iPad Pro 13-inch simulator)
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
