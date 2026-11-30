@@ -415,6 +415,23 @@ struct GlassTabBarStyle: ViewModifier {
     }
 }
 
+// MARK: - Press feedback for cards
+
+/// Shared press style for tappable cards — the card NavigationLinks on
+/// Home, Watch, Read and Search, and the video detail page's related
+/// videos. Replaces .plain: the card eases down to 97% while pressed
+/// and springs back on release, so taps feel physical. It only scales
+/// the label in response to the button's own pressed state — it adds
+/// no gestures and changes no layout — so NavigationLink activation
+/// (tap a card, land on that item's page) is completely untouched.
+struct PressableCardButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.spring(response: 0.3, dampingFraction: 0.65), value: configuration.isPressed)
+    }
+}
+
 extension View {
     func glassButton(prominent: Bool = false) -> some View {
         modifier(GlassButtonStyle(prominent: prominent))
