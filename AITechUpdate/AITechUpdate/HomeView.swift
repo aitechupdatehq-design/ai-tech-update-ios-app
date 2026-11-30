@@ -46,11 +46,12 @@ struct HomeView: View {
                                     NavigationLink(value: video) {
                                         VideoCardView(video: video)
                                     }
-                                    .buttonStyle(.plain)
+                                    .buttonStyle(PressableCardButtonStyle())
                                 }
                             }
                         }
                     }
+                    .animation(.easeInOut(duration: 0.25), value: recentFilter)
 
                     if !shorts.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
@@ -67,7 +68,7 @@ struct HomeView: View {
                                     NavigationLink(value: article) {
                                         ArticleCardView(article: article)
                                     }
-                                    .buttonStyle(.plain)
+                                    .buttonStyle(PressableCardButtonStyle())
                                 }
                             }
                         }

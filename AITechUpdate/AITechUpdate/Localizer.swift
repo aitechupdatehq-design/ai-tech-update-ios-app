@@ -69,6 +69,7 @@ enum Localizer {
 
         // Search
         "Search videos and articles": "Rechercher parmi les vidéos et les articles",
+        "Clear search": "Effacer la recherche",
         "No results": "Aucun résultat",
         "Try a different search or category.": "Essayez une autre recherche ou une autre catégorie.",
         "Type to search every video and article on the channel.":

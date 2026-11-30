@@ -204,7 +204,7 @@ struct VideoDetailView: View {
                                 NavigationLink(value: other) {
                                     VideoCardView(video: other)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(PressableCardButtonStyle())
                             }
                         }
                     }

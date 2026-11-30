@@ -56,6 +56,8 @@ struct WatchView: View {
                     }
                 }
                 .padding()
+                .animation(.easeInOut(duration: 0.25), value: selected)
+                .animation(.easeInOut(duration: 0.25), value: savedOnly)
             }
             .background(BrandBackground())
             .refreshable { await store.refresh() }
@@ -131,7 +133,7 @@ struct WatchView: View {
                     NavigationLink(value: video) {
                         VideoCardView(video: video)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableCardButtonStyle())
                 }
             }
         }
@@ -155,6 +157,7 @@ struct CategoryChip: View {
                 .foregroundColor(isSelected ? Color.brandNavy : Color.primaryText)
                 .modifier(ChipStyle(isSelected: isSelected))
         }
+        .animation(.easeInOut(duration: 0.2), value: isSelected)
         .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
@@ -212,6 +215,12 @@ struct VideoCardView: View {
         .cardStyle()
         .accessibilityElement(children: .combine)
         .accessibilityLabel(video.accessibilitySummary)
+        .contextMenu {
+            ShareLink(item: video.watchURL, subject: Text(video.title),
+                      message: Text("\(video.title) — via AI Tech Update")) {
+                Label(L("Share"), systemImage: "square.and.arrow.up")
+            }
+        }
     }
 }
 
@@ -250,6 +259,12 @@ struct ShortCardView: View {
         .cardStyle()
         .accessibilityElement(children: .combine)
         .accessibilityLabel(video.accessibilitySummary)
+        .contextMenu {
+            ShareLink(item: video.watchURL, subject: Text(video.title),
+                      message: Text("\(video.title) — via AI Tech Update")) {
+                Label(L("Share"), systemImage: "square.and.arrow.up")
+            }
+        }
     }
 }
 
@@ -264,7 +279,7 @@ struct ShortsRailView: View {
                     NavigationLink(value: video) {
                         ShortCardView(video: video)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableCardButtonStyle())
                 }
             }
             .padding(.vertical, 4)

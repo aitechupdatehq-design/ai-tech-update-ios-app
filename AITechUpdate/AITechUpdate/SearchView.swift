@@ -37,10 +37,13 @@ struct SearchView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
+                    searchField
                     if trimmedQuery.isEmpty {
                         hintView
+                            .transition(.opacity)
                     } else if videoResults.isEmpty && articleResults.isEmpty {
                         emptyView
+                            .transition(.opacity)
                     } else {
                         if !videoResults.isEmpty {
                             VStack(alignment: .leading, spacing: 10) {
@@ -50,10 +53,11 @@ struct SearchView: View {
                                         NavigationLink(value: video) {
                                             VideoCardView(video: video)
                                         }
-                                        .buttonStyle(.plain)
+                                        .buttonStyle(PressableCardButtonStyle())
                                     }
                                 }
                             }
+                            .transition(.opacity)
                         }
                         if !articleResults.isEmpty {
                             VStack(alignment: .leading, spacing: 10) {
@@ -63,18 +67,19 @@ struct SearchView: View {
                                         NavigationLink(value: article) {
                                             ArticleCardView(article: article)
                                         }
-                                        .buttonStyle(.plain)
+                                        .buttonStyle(PressableCardButtonStyle())
                                     }
                                 }
                             }
+                            .transition(.opacity)
                         }
                     }
                 }
                 .padding()
+                .animation(.easeInOut(duration: 0.25), value: contentKey)
             }
             .background(BrandBackground())
             .navigationTitle(L("Search"))
-            .searchable(text: $query, prompt: Text(L("Search videos and articles")))
             .onAppear { applySiriQuery() }
             .onChange(of: siriSearchQuery) { _, _ in applySiriQuery() }
             .navigationDestination(for: Video.self) { video in
@@ -84,6 +89,57 @@ struct SearchView: View {
                 ArticleReaderView(article: article)
             }
         }
+    }
+
+    /// Identifies what the results area is showing — the hint, the
+    /// no-results message, or the current result set (by result IDs) —
+    /// so the content cross-fades smoothly as the user types, instead of
+    /// snapping between states on every keystroke.
+    private var contentKey: String {
+        if trimmedQuery.isEmpty { return "hint" }
+        if videoResults.isEmpty && articleResults.isEmpty { return "empty" }
+        let videos = videoResults.map(\.id).joined(separator: ",")
+        let articles = articleResults.map(\.id).joined(separator: ",")
+        return "results:\(videos)|\(articles)"
+    }
+
+    /// The search box: a permanent, high-visibility field pinned at the
+    /// top of the tab — the old .searchable field hid in the navigation
+    /// bar and was easy to miss. It is bound to the same `query` the
+    /// results are computed from, so results update live on every
+    /// keystroke: no return key to press, no debounce, no submit step.
+    /// Styling follows the app's card language: card-surface fill,
+    /// rounded corners, generous padding — with the lime accent (the
+    /// adaptive `accentText`, so it stays readable in light mode too)
+    /// on the icon and the border.
+    private var searchField: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .font(.body)
+                .fontWeight(.semibold)
+                .foregroundColor(Color.accentText)
+            TextField(L("Search videos and articles"), text: $query)
+                .font(.body)
+                .foregroundColor(.primaryText)
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.body)
+                        .foregroundColor(.secondaryText)
+                }
+                .accessibilityLabel(L("Clear search"))
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 13)
+        .background(Color.cardBackground)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color.accentText, lineWidth: 1.5)
+        )
     }
 
     /// Moves a Siri-seeded query into the search field. Runs on appear
@@ -108,7 +164,7 @@ struct SearchView: View {
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 60)
+        .padding(.top, 32)
     }
 
     private var emptyView: some View {
@@ -124,6 +180,6 @@ struct SearchView: View {
                 .foregroundColor(.secondaryText)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 60)
+        .padding(.top, 32)
     }
 }

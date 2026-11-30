@@ -58,12 +58,14 @@ struct ReadView: View {
                                 NavigationLink(value: article) {
                                     ArticleCardView(article: article)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(PressableCardButtonStyle())
                             }
                         }
                     }
                 }
                 .padding()
+                .animation(.easeInOut(duration: 0.25), value: selected)
+                .animation(.easeInOut(duration: 0.25), value: savedOnly)
             }
             .background(BrandBackground())
             .refreshable { await store.refresh() }
@@ -114,6 +116,12 @@ struct ArticleCardView: View {
         .cardStyle()
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(article.title). Label: \(article.label). \(article.byline)")
+        .contextMenu {
+            ShareLink(item: article.videoURL ?? Channel.websiteURL, subject: Text(article.title),
+                      message: Text("\(article.title) — via AI Tech Update")) {
+                Label(L("Share"), systemImage: "square.and.arrow.up")
+            }
+        }
     }
 }
 
@@ -177,5 +185,14 @@ struct ArticleReaderView: View {
         .background(BrandBackground())
         .navigationTitle(L("Article"))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ShareLink(item: article.videoURL ?? Channel.websiteURL, subject: Text(article.title),
+                          message: Text("\(article.title) — via AI Tech Update")) {
+                    Image(systemName: "square.and.arrow.up")
+                }
+                .accessibilityLabel("Share this story")
+            }
+        }
     }
 }
