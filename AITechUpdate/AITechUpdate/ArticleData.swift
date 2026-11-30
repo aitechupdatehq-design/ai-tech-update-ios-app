@@ -12,6 +12,12 @@ enum ArticleData {
             "OpenAI has admitted a billing mistake at the GPT-6.2 launch: it under-counted how much usage the Astra and Sol models were actually using. Now that the counting is fixed, subscribers reach their usage limits about 40 percent faster on Astra and about 25 percent faster on Sol.",
             "The figures come from OpenAI's Tibo Sottiaux, reported by Neowin. There are no back-charges for the mistake, and Go, Plus, Pro and Business users get one banked reset. Our full video on the channel breaks down what it means for your plan."
         ]),
+        Article(id: "art-kickstarter-short", title: "We Built an Operating System — It's on Kickstarter", byline: "AI Tech Update — November 30, 2026", label: "Confirmed", categories: [.news], videoID: "p6vxPVBeNAc", paragraphs: [
+            "AI Tech Update — November 30, 2026",
+            "AI Tech Update has its own operating system — No hype. OS — and it's now live on Kickstarter. The desktop edition is built and booting today; the mobile edition is built, honestly not boot-tested on real hardware yet, and finishing and testing it is exactly what the campaign funds.",
+            "The goal is CA$30,000, all-or-nothing, by January 28, 2027 — if it falls short, nobody is charged. Rewards start at CA$10. Stretch goals: CA$50,000 finishes the mobile edition, and CA$80,000 unlocks a 250-unit No hype. Phone batch.",
+            "Our Short walks through it in under a minute. Back it or share it on Kickstarter — search 'No hype. OS'."
+        ]),
         Article(id: "art-red-short", title: "Apple's New (RED) Collection Is Here — From $79 CAD", byline: "AI Tech Update — November 30, 2026", label: "Confirmed", categories: [.news], videoID: "3Xk6vkuiJ2w", paragraphs: [
             "AI Tech Update — November 30, 2026",
             "Apple has unveiled an all-new (RED) collection for World AIDS Day, marking 20 years of its partnership with (RED). Five products get special (RED) editions: HomePod mini 2 at $199 CAD, the AirTag with FineWoven Key Ring at $79 CAD, AirPods Pro 3 from $359 CAD, AirPods Max 2 from $799 CAD, and Apple Watch Series 12 from $999 CAD — all confirmed Canadian prices from Apple Canada.",

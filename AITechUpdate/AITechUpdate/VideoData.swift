@@ -9,6 +9,7 @@ import Foundation
 
 enum VideoData {
     static let videos: [Video] = [
+        Video(id: "p6vxPVBeNAc", title: "We Built an Operating System — It's on Kickstarter", publishedAt: "2026-11-30", thumbnailURL: "https://i.ytimg.com/vi/p6vxPVBeNAc/hqdefault.jpg", durationSeconds: 54, categories: [.news], isShort: true),
         Video(id: "3Xk6vkuiJ2w", title: "Apple's New (RED) Collection Is Here — From $79 CAD", publishedAt: "2026-11-30", thumbnailURL: "https://i.ytimg.com/vi/3Xk6vkuiJ2w/hqdefault.jpg", durationSeconds: 47, categories: [.news], isShort: true),
         Video(id: "mChvU4nVIMA", title: "GPT-6.2 Limits Drain Faster Now — Here's Why", publishedAt: "2026-11-29", thumbnailURL: "https://i.ytimg.com/vi/mChvU4nVIMA/hqdefault.jpg", durationSeconds: 36, categories: [.ai, .news], isShort: true),
         Video(id: "pymFG3w5JwY", title: "OpenAI Countersues Apple — What Each Side Claims", publishedAt: "2026-11-29", thumbnailURL: "https://i.ytimg.com/vi/pymFG3w5JwY/hqdefault.jpg", durationSeconds: 43, categories: [.ai, .news], isShort: true),
