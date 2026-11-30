@@ -12,6 +12,12 @@ enum ArticleData {
             "OpenAI has admitted a billing mistake at the GPT-6.2 launch: it under-counted how much usage the Astra and Sol models were actually using. Now that the counting is fixed, subscribers reach their usage limits about 40 percent faster on Astra and about 25 percent faster on Sol.",
             "The figures come from OpenAI's Tibo Sottiaux, reported by Neowin. There are no back-charges for the mistake, and Go, Plus, Pro and Business users get one banked reset. Our full video on the channel breaks down what it means for your plan."
         ]),
+        Article(id: "art-red-short", title: "Apple's New (RED) Collection Is Here — From $79 CAD", byline: "AI Tech Update — November 30, 2026", label: "Confirmed", categories: [.news], videoID: "3Xk6vkuiJ2w", paragraphs: [
+            "AI Tech Update — November 30, 2026",
+            "Apple has unveiled an all-new (RED) collection for World AIDS Day, marking 20 years of its partnership with (RED). Five products get special (RED) editions: HomePod mini 2 at $199 CAD, the AirTag with FineWoven Key Ring at $79 CAD, AirPods Pro 3 from $359 CAD, AirPods Max 2 from $799 CAD, and Apple Watch Series 12 from $999 CAD — all confirmed Canadian prices from Apple Canada.",
+            "You can order in Canada starting today, November 30, with in-store availability beginning Tuesday, December 1. A portion of the proceeds from every (RED) purchase goes to the Global Fund — since 2006, Apple and its customers have raised more than $250 million through (RED).",
+            "Honest note: these are new colour and edition variants of existing products — no new hardware features were announced. Our Short runs through the collection in under a minute."
+        ]),
         Article(id: "art-countersue-short", title: "OpenAI Countersues Apple — What Each Side Claims", byline: "AI Tech Update — November 29, 2026", label: "Reported", categories: [.ai, .news], videoID: "pymFG3w5JwY", paragraphs: [
             "AI Tech Update — November 29, 2026",
             "OpenAI and its hardware unit io Products filed counterclaims against Apple on November 27, 2026, in federal court in San Jose — alleging trade-secret theft, interference with contracts, and unfair competition under California law. The Financial Times reported the filing first; Reuters confirmed it the same day.",
