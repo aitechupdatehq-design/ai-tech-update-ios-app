@@ -7,6 +7,18 @@ import Foundation
 
 enum ArticleData {
     static let articles: [Article] = [
+        Article(id: "art-openai-superintelligence-limits", title: "OpenAI Proposes Shared Limits on Superintelligence", byline: "AI Tech Update — November 30, 2026", label: "Confirmed", categories: [.ai, .news], videoID: nil, paragraphs: [
+            "AI Tech Update — November 30, 2026",
+            "OpenAI has published a policy proposal arguing that people must remain in control of the future as AI moves toward superintelligence, and that there should be limits on how capable superintelligence becomes relative to people. The post, 'People must remain in control of the future,' was published on openai.com/news on November 30, 2026.",
+            "OpenAI proposes two principles for shared industry standards. First, evolving limits on how smart superintelligence becomes relative to people — limits that can evolve as confidence in safety, security and alignment techniques increases, and as human capabilities grow. Second, progress beyond successive capability thresholds should require demonstrating that sufficient safeguards are in place.",
+            "For measuring capability, OpenAI says perplexity — which it calls its closest approximation of model 'IQ' — used alongside other evaluations, offers the most promising basis for shared capability-threshold standards, and that the criteria for proceeding beyond the first threshold should focus on monitorability. OpenAI also says it has decided to publish its perplexity progress over time, despite its competitive sensitivity, as a step toward a shared measure of AI progress.",
+            "OpenAI also says that in September it paused training and evaluation of its most capable models to undertake safety and security work, at a real competitive cost to the company.",
+            "The post closes with a commitment OpenAI says every frontier lab should be willing to make: 'We would rather never build superintelligence than build it in a way that surrenders humanity's control over its own future.'",
+            "Reported, not confirmed: secondary coverage reports the post was signed by CEO Sam Altman and president Greg Brockman, and frames it as OpenAI's most direct call yet for rival labs to agree on common rules. OpenAI's post itself does not name signatories.",
+            "Pricing: none — this is a policy proposal, not a product. No new model, API change or ChatGPT feature was announced, and no prices were published.",
+            "What this is — and isn't: this is a proposal by one company. OpenAI published no numeric threshold, no timetable and no enforcement mechanism, and no industry agreement or shared standard exists yet based on this post alone.",
+            "Source: OpenAI, 'People must remain in control of the future,' openai.com/news (Nov 30, 2026).",
+        ]),
         Article(id: "art-music-replay", title: "Apple Music Replay '26 Is Here — With a New All-Time View of Your Whole History", byline: "AI Tech Update — November 30, 2026", label: "Confirmed", categories: [.news], videoID: nil, paragraphs: [
             "AI Tech Update — November 30, 2026",
             "Apple Music has debuted Replay '26, introduced Replay All Time, and released its 2026 year-end charts.",
