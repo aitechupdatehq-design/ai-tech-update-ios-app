@@ -8,6 +8,7 @@ struct ContentView: View {
     @StateObject private var store = ContentStore()
     @StateObject private var membership = MembershipStore()
     @StateObject private var bookmarks = BookmarksStore()
+    @StateObject private var auth = AuthStore()
     @AppStorage("hasCompletedSetup") private var hasCompletedSetup = false
     @AppStorage("darkModeEnabled") private var darkModeEnabled = true
     @AppStorage("textSize") private var textSize = "system"
@@ -111,6 +112,7 @@ struct ContentView: View {
             .environmentObject(store)
             .environmentObject(membership)
             .environmentObject(bookmarks)
+            .environmentObject(auth)
 
             if !hasCompletedSetup && !showSplash && !isScreenshotRun {
                 OnboardingView()
@@ -136,6 +138,8 @@ struct ContentView: View {
             // method cancels any loop already running, so this is safe
             // alongside the scenePhase start below).
             store.startAutoRefreshLoop()
+            auth.attach(bookmarks: bookmarks)
+            Task { await auth.restoreSession() }
         }
         .onChange(of: scenePhase) { _, phase in
             // A Siri intent leaves its pending action in the App Group
