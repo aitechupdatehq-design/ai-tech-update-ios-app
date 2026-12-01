@@ -14,6 +14,7 @@ struct SearchView: View {
     /// the local query once, then cleared.
     @AppStorage("siriSearchQuery") private var siriSearchQuery = ""
     @State private var query = ""
+    @FocusState private var isSearchFieldFocused: Bool
 
     private var trimmedQuery: String {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -37,7 +38,16 @@ struct SearchView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    searchField
+                    HStack(spacing: 10) {
+                        searchField
+                        if isSearchFieldFocused || !query.isEmpty {
+                            Button(L("Cancel")) {
+                                query = ""
+                                isSearchFieldFocused = false
+                            }
+                            .foregroundColor(Color.accentText)
+                        }
+                    }
                     if trimmedQuery.isEmpty {
                         hintView
                             .transition(.opacity)
@@ -54,6 +64,7 @@ struct SearchView: View {
                                             VideoCardView(video: video)
                                         }
                                         .buttonStyle(PressableCardButtonStyle())
+                                        .simultaneousGesture(TapGesture().onEnded { isSearchFieldFocused = false })
                                     }
                                 }
                             }
@@ -68,6 +79,7 @@ struct SearchView: View {
                                             ArticleCardView(article: article)
                                         }
                                         .buttonStyle(PressableCardButtonStyle())
+                                        .simultaneousGesture(TapGesture().onEnded { isSearchFieldFocused = false })
                                     }
                                 }
                             }
@@ -121,9 +133,12 @@ struct SearchView: View {
             TextField(L("Search videos and articles"), text: $query)
                 .font(.body)
                 .foregroundColor(.primaryText)
+                .focused($isSearchFieldFocused)
+                .onSubmit { isSearchFieldFocused = false }
             if !query.isEmpty {
                 Button {
                     query = ""
+                    isSearchFieldFocused = false
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.body)
