@@ -10,6 +10,7 @@ import UIKit
 struct SettingsView: View {
     @EnvironmentObject private var store: ContentStore
     @EnvironmentObject private var membership: MembershipStore
+    @EnvironmentObject private var auth: AuthStore
 
     @AppStorage("autoplayVideos") private var autoplayVideos = false
     @AppStorage("darkModeEnabled") private var darkModeEnabled = true
@@ -20,6 +21,10 @@ struct SettingsView: View {
     @AppStorage("hasCompletedSetup") private var hasCompletedSetup = false
     @AppStorage("appLanguage") private var appLanguage = "system"
     @AppStorage("storyAlertsEnabled") private var storyAlertsEnabled = false
+    @AppStorage("pushTopic.apple") private var pushTopicApple = true
+    @AppStorage("pushTopic.ai") private var pushTopicAI = true
+    @AppStorage("pushTopic.rumours") private var pushTopicRumours = true
+    @AppStorage("pushTopic.shorts") private var pushTopicShorts = true
 
     @State private var isRefreshing = false
     @State private var festiveIconOn = UIApplication.shared.alternateIconName == "AppIcon-Festive"
@@ -46,7 +51,11 @@ struct SettingsView: View {
             set: { newValue in
                 storyAlertsEnabled = newValue
                 if newValue {
-                    Task { _ = await NotificationsManager.requestAuthorization() }
+                    Task {
+                        if await NotificationsManager.requestAuthorization() {
+                            PushRegistrar.registerForRemoteNotificationsIfAuthorized()
+                        }
+                    }
                 }
             }
         )
@@ -55,6 +64,26 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
+                    Section {
+                            NavigationLink {
+                                    AccountView()
+                            } label: {
+                                    Label(L(auth.isSignedIn ? "Account" : "Sign In / Create Account"),
+                                                systemImage: "person.crop.circle")
+                        .foregroundColor(.primaryText)
+                            }
+                        if auth.isSignedIn, let email = auth.session?.email {
+                                LabeledContent {
+                                        Text(email)
+                                } label: {
+                                        Text(L("Signed in as"))
+                                }
+                            .foregroundColor(.primaryText)
+                        }
+                    } header: {
+                            Text(L("Account"))
+                    }
+                .listRowBackground(Color.rowBackground)
                 Section {
                     Toggle(L("Autoplay videos"), isOn: $autoplayVideos)
                         .foregroundColor(.primaryText)
@@ -101,6 +130,21 @@ struct SettingsView: View {
                     Text(L("Get a notification on this device when a new story appears in the feed."))
                         .font(.caption)
                         .foregroundColor(.secondaryText)
+                    Text(L("Push topics — choose what new-story pushes are about."))
+                        .font(.caption)
+                    .foregroundColor(.secondaryText)
+    Toggle(L("Apple"), isOn: $pushTopicApple)
+                        .foregroundColor(.primaryText)
+                    .onChange(of: pushTopicApple) { _, _ in PushRegistrar.registerCurrentToken() }
+    Toggle(L("AI"), isOn: $pushTopicAI)
+                        .foregroundColor(.primaryText)
+                    .onChange(of: pushTopicAI) { _, _ in PushRegistrar.registerCurrentToken() }
+    Toggle(L("Rumours"), isOn: $pushTopicRumours)
+                        .foregroundColor(.primaryText)
+                    .onChange(of: pushTopicRumours) { _, _ in PushRegistrar.registerCurrentToken() }
+    Toggle(L("Shorts"), isOn: $pushTopicShorts)
+                        .foregroundColor(.primaryText)
+                    .onChange(of: pushTopicShorts) { _, _ in PushRegistrar.registerCurrentToken() }
                 } header: {
                     Text(L("Notifications"))
                 }
