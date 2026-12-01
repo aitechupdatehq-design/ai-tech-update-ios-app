@@ -8,7 +8,7 @@ on:
 jobs:
   build:
     name: Compile with Xcode (no signing)
-    runs-on: xcode-27
+    runs-on: macos-26
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
