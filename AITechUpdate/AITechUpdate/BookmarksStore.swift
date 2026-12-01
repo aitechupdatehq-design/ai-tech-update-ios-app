@@ -14,10 +14,16 @@ final class BookmarksStore: ObservableObject {
     @Published private(set) var savedVideoIDs: Set<String>
     @Published private(set) var savedArticleIDs: Set<String>
 
+    /// Saved-items sync hook (2.0): AuthStore sets this so every toggle
+    /// reconciles the account's saved_items while signed in. Nil when
+    /// the account layer is not attached — local behaviour is unchanged.
+    var onToggle: (() -> Void)?
+
     private static let videoKey = "bookmarkedVideoIDs"
     private static let articleKey = "bookmarkedArticleIDs"
 
     init() {
+    
         savedVideoIDs = Set(UserDefaults.standard.stringArray(forKey: Self.videoKey) ?? [])
         savedArticleIDs = Set(UserDefaults.standard.stringArray(forKey: Self.articleKey) ?? [])
     }
@@ -37,6 +43,7 @@ final class BookmarksStore: ObservableObject {
             savedVideoIDs.insert(id)
         }
         UserDefaults.standard.set(Array(savedVideoIDs), forKey: Self.videoKey)
+        onToggle?()
     }
 
     func toggleArticle(_ id: String) {
@@ -46,8 +53,25 @@ final class BookmarksStore: ObservableObject {
             savedArticleIDs.insert(id)
         }
         UserDefaults.standard.set(Array(savedArticleIDs), forKey: Self.articleKey)
+        onToggle?()
     }
-}
+
+    /// Unions remotely-saved items into the local sets (2.0 account
+    /// sync). Merging only ever adds — a local save is never removed
+    /// by a sync.
+    func applyRemoteSaved(videoIDs: Set<String>, articleIDs: Set<String>) {
+                                                                           let mergedVideos = savedVideoIDs.union(videoIDs)
+                                                                           if mergedVideos != savedVideoIDs {
+                                                                               savedVideoIDs = mergedVideos
+                                                                                                                                                       UserDefaults.standard.set(Array(mergedVideos), forKey: Self.videoKey)
+                                                                           }
+        let mergedArticles = savedArticleIDs.union(articleIDs)
+        if mergedArticles != savedArticleIDs {
+            savedArticleIDs = mergedArticles
+            UserDefaults.standard.set(Array(mergedArticles), forKey: Self.articleKey)
+        }
+    }
+        }
 
 // MARK: - Bookmark buttons
 
