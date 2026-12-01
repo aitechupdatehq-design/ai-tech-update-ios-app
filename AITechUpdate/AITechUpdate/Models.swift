@@ -164,5 +164,5 @@ enum Channel {
     /// Card / Apple Pay donation page (Stripe payment link). Nil until the
     /// page exists — the Support screen only shows that button when this
     /// is set, so the app never offers a donation route that goes nowhere.
-    static let donateCardURL: URL? = nil
+    static let donateCardURL: URL? = URL(string: "https://donate.stripe.com/4gMbJ28AGb6e3Y8996dMI06")
 }
