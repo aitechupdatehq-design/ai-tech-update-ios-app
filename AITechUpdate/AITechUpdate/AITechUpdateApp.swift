@@ -3,6 +3,9 @@ import SwiftUI
 @main
 struct AITechUpdateApp: App {
     @Environment(\.scenePhase) private var scenePhase
+    #if os(iOS)
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    #endif
 
     init() {
         // Background-task handlers must be registered before launch
