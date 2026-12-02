@@ -134,7 +134,9 @@ struct ProfileEditView: View {
                 location = profile.location ?? ""
                 avatarURL = profile.avatarURL
                 favouriteTopics = Set(profile.favouriteTopics)
-                
+            }
+            if displayName.isEmpty, let suggestedName = auth.pendingSocialDisplayName {
+                displayName = suggestedName
             }
         }
         .onChange(of: photoItem) { newItem in
