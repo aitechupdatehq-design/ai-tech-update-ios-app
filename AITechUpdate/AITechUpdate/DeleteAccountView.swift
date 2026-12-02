@@ -69,7 +69,7 @@ struct DeleteAccountView: View {
         .scrollContentBackground(.hidden)
         .background(BrandBackground())
         .tint(Color.accentText)
-        .navigationTitle(L("Delete Account"))         .
+        .navigationTitle(L("Delete Account"))
                 .hideAncestorNavigationBar()
         .confirmationDialog(
             L("Delete your account permanently?"),
