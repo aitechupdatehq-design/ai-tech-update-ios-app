@@ -382,8 +382,8 @@ final class AuthStore: ObservableObject {
               let rows = try? JSONDecoder().decode([SavedItemRow].self, from: data) else {
             return
         }
-        let remoteVideos = Set(rows.filter { $0.itemType == "video" }.map(\.itemID))
-        let remoteArticles = Set(rows.filter { $0.itemType == "article" }.map(\.itemID))
+        let remoteVideos = Set(rows.filter { $0.itemType == "video" }.map { $0.itemID })
+        let remoteArticles = Set(rows.filter { $0.itemType == "article" }.map { $0.itemID })
 
         // 2. Union remote into local (never removes a local save).
         bookmarks.applyRemoteSaved(videoIDs: remoteVideos, articleIDs: remoteArticles)
