@@ -76,15 +76,16 @@ enum PushRegistrar {
         let url = SupabaseConfig.functionsURL.appendingPathComponent("register-token")
         var request = SupabaseHTTP.request(url: url, method: "POST", accessToken: accessToken)
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try? JSONSerialization.data(withJSONObject: [
+        let body: [String: Any] = [
             "token": token,
             "topics": selectedTopics,
             "platform": "ios",
-        ])
+]
+        request.httpBody = try? JSONSerialization.data(withJSONObject: body)
         _ = try? await URLSession.shared.data(for: request)
     }
-}
 
+}
 #if os(iOS)
 // MARK: - App delegate (remote-notification token delivery)
 
