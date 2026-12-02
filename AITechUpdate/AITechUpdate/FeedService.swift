@@ -81,7 +81,7 @@ enum FeedMapping {
     static func categories(for category: String) -> [Category] {
         switch category.lowercased() {
         case "ai": return [.ai]
-        case "rumours", "rumors": return .rumours]
+        case "rumours", "rumors": return [.rumours]
         default: return [.news]
         }
     }
