@@ -1,5 +1,14 @@
 import Foundation
 import Combine
+import AuthenticationServices
+import CryptoKit
+import Security
+#if canImport(UIKit)
+import UIKit
+#endif
+#if canImport(AppKit)
+import AppKit
+#endif
 
 // MARK: - Profile model
 
@@ -62,15 +71,17 @@ struct UserProfile: Codable, Equatable {
 // MARK: - Auth store
 
 /// The account layer for 2.0: email + password sign-up / sign-in
-/// against Supabase Auth, the user's profile row, saved-items sync,
-/// and account deletion. Follows the house store pattern — an
-/// ObservableObject created in ContentView and injected as an
-/// environment object, @MainActor throughout.
+/// against Supabase Auth, Sign in with Apple and Google sign-in (both
+/// feed the same session machinery), the user's profile row,
+/// saved-items sync, and account deletion. Follows the house store
+/// pattern — an ObservableObject created in ContentView and injected
+/// as an environment object, @MainActor throughout.
 ///
-/// Sign in with Apple is deliberately NOT here yet: the Supabase
-/// Apple provider still needs its Apple-side Services ID configured,
-/// so a SIWA button could not complete. Email + password is the
-/// working path for Build A; SIWA lands once the provider is set up.
+/// The social flows need their server side configured before they can
+/// succeed (Apple Services ID + secret, Google OAuth clients, the
+/// redirect allowlist) — see fixes-2026-12-02/ACCOUNT-PROVIDERS.md.
+/// Until then the buttons are present but the providers reject the
+/// exchange, and the error surfaces here like any other sign-in error.
 @MainActor
 final class AuthStore: ObservableObject {
     @Published private(set) var session: SupabaseSession?
@@ -78,6 +89,10 @@ final class AuthStore: ObservableObject {
     /// Set after a sign-up that needs email confirmation: the address
     /// to tell the user to check. Cleared on sign-in.
     @Published private(set) var pendingConfirmationEmail: String?
+    /// A display name a social provider handed over at sign-in
+    /// (Apple sends it only on the FIRST authorization; Google's user
+    /// record carries one too). Profile setup pre-fills from it.
+    @Published private(set) var pendingSocialDisplayName: String?
     /// True when the user is signed in but has no profile row yet —
     /// the account UI shows the profile-setup form in that state.
     @Published private(set) var needsProfileSetup = false
@@ -219,12 +234,210 @@ final class AuthStore: ObservableObject {
         session = nil
         profile = nil
         needsProfileSetup = false
+        pendingSocialDisplayName = nil
         SessionVault.clear()
         // Re-register the device token signed-out, so registrations
         // from now on carry no account link (register-token leaves an
         // existing link in place when no JWT is sent — the function's
         // documented behaviour).
         PushRegistrar.registerCurrentToken()
+    }
+
+    // MARK: Social sign-in (Apple / Google)
+
+    /// Completes a Sign in with Apple flow started by the account
+    /// screen's SignInWithAppleButton. The view generated the nonce
+    /// pair at request time (the SHA-256 hash went to Apple; the raw
+    /// value arrives here) and passes the authorization result in.
+    /// The identity token is exchanged at Supabase's id_token grant —
+    /// the same endpoint family as password sign-in — and the session
+    /// lands in exactly the same adopt/profile/sync path.
+    ///
+    /// Cancelling the Apple sheet is not an error and shows nothing.
+    func completeAppleSignIn(result: Result<ASAuthorization, Error>, rawNonce: String) async {
+        switch result {
+        case .failure(let error):
+            if (error as? ASAuthorizationError)?.code == .canceled {
+                return
+            }
+            lastError = "Apple sign-in didn't complete. Please try again."
+        case .success(let authorization):
+            guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+                  let tokenData = credential.identityToken,
+                  let idToken = String(data: tokenData, encoding: .utf8) else {
+                lastError = "Apple sign-in did not return a token. Please try again."
+                return
+            }
+            // Apple sends the user's name ONLY on the first
+            // authorization for this app — capture it now or lose it.
+            if let fullName = credential.fullName {
+                let formatted = PersonNameComponentsFormatter().string(from: fullName)
+                if !formatted.isEmpty {
+                    pendingSocialDisplayName = formatted
+                }
+            }
+            await run {
+                var components = URLComponents(
+                    url: SupabaseConfig.authURL.appendingPathComponent("token"),
+                    resolvingAgainstBaseURL: false)!
+                components.queryItems = [URLQueryItem(name: "grant_type", value: "id_token")]
+                var request = SupabaseHTTP.request(url: components.url!, method: "POST", accessToken: nil)
+                request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                request.httpBody = try JSONSerialization.data(withJSONObject: [
+                    "provider": "apple", "id_token": idToken, "nonce": rawNonce,
+                ])
+                let (data, response) = try await URLSession.shared.data(for: request)
+                try SupabaseHTTP.ensureSuccess(response, data: data)
+                let auth = try JSONDecoder().decode(AuthResponse.self, from: data)
+                guard let newSession = auth.session else {
+                    throw NSError(domain: "Supabase", code: 0, userInfo: [
+                        NSLocalizedDescriptionKey: "Apple sign-in did not return a session. Please try again.",
+                    ])
+                }
+                self.pendingConfirmationEmail = nil
+                self.adopt(newSession)
+                await self.loadProfile()
+                await self.syncSavedItems()
+                PushRegistrar.registerCurrentToken()
+            }
+        }
+    }
+
+    /// Google sign-in through Supabase's hosted authorize page in an
+    /// ASWebAuthenticationSession (the Supabase mobile pattern — no
+    /// Google SDK, no new dependencies). We send no PKCE challenge,
+    /// so Supabase answers on the redirect with the session tokens in
+    /// the URL fragment; sessionFromOAuthCallback turns that into the
+    /// same SupabaseSession every other flow uses.
+    ///
+    /// Closing the browser sheet is not an error and shows nothing.
+    func signInWithGoogle() async {
+        await run {
+            var components = URLComponents(
+                url: SupabaseConfig.authURL.appendingPathComponent("authorize"),
+                resolvingAgainstBaseURL: false)!
+            components.queryItems = [
+                URLQueryItem(name: "provider", value: "google"),
+                URLQueryItem(name: "redirect_to", value: SupabaseConfig.oauthRedirectURL.absoluteString),
+            ]
+            let callbackURL: URL
+            do {
+                callbackURL = try await self.webAuthenticate(url: components.url!)
+            } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
+                return
+            }
+            let newSession = try await self.sessionFromOAuthCallback(callbackURL)
+            self.pendingConfirmationEmail = nil
+            self.adopt(newSession)
+            await self.loadProfile()
+            await self.syncSavedItems()
+            PushRegistrar.registerCurrentToken()
+        }
+    }
+
+    /// The live web-auth session and its presentation coordinator,
+    /// retained for exactly the duration of one Google sign-in.
+    private var webAuthSession: ASWebAuthenticationSession?
+    private var webAuthCoordinator: WebAuthPresentationCoordinator?
+
+    private func webAuthenticate(url: URL) async throws -> URL {
+        try await withCheckedThrowingContinuation { continuation in
+            let coordinator = WebAuthPresentationCoordinator()
+            webAuthCoordinator = coordinator
+            let session = ASWebAuthenticationSession(
+                url: url, callbackURLScheme: SupabaseConfig.oauthRedirectScheme
+            ) { [weak self] callbackURL, error in
+                self?.webAuthSession = nil
+                self?.webAuthCoordinator = nil
+                if let callbackURL {
+                    continuation.resume(returning: callbackURL)
+                } else {
+                    continuation.resume(throwing: error ?? URLError(.userCancelledAuthentication))
+                }
+            }
+            session.presentationContextProvider = coordinator
+            // Deliberately NOT ephemeral: the user should get the
+            // browser's existing Google session if there is one.
+            session.prefersEphemeralWebBrowserSession = false
+            webAuthSession = session
+            if !session.start() {
+                webAuthSession = nil
+                webAuthCoordinator = nil
+                continuation.resume(throwing: URLError(.cannotLoadFromNetwork))
+            }
+        }
+    }
+
+    /// Builds a session from the OAuth callback URL. Tokens arrive in
+    /// the fragment (an `error` may arrive in the query instead). The
+    /// fragment carries no user record, so the user is fetched from
+    /// /auth/v1/user with the fresh access token — and a Google user's
+    /// display name comes along in their metadata.
+    private func sessionFromOAuthCallback(_ url: URL) async throws -> SupabaseSession {
+        let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        var params: [String: String] = [:]
+        for item in components?.queryItems ?? [] {
+            params[item.name] = item.value ?? ""
+        }
+        if let fragment = components?.fragment {
+            for pair in fragment.split(separator: "&") {
+                let kv = pair.split(separator: "=", maxSplits: 1)
+                if kv.count == 2 {
+                    let value = String(kv[1]).removingPercentEncoding ?? String(kv[1])
+                    params[String(kv[0])] = value
+                }
+            }
+        }
+        if let problem = params["error_description"] ?? params["error"] {
+            throw NSError(domain: "Supabase", code: 0, userInfo: [
+                NSLocalizedDescriptionKey: problem.replacingOccurrences(of: "+", with: " "),
+            ])
+        }
+        guard let accessToken = params["access_token"],
+              let refreshToken = params["refresh_token"] else {
+            throw NSError(domain: "Supabase", code: 0, userInfo: [
+                NSLocalizedDescriptionKey: "Google sign-in did not return a session. Please try again.",
+            ])
+        }
+        let expiresIn = Int(params["expires_in"] ?? "") ?? 3600
+
+        let userRequest = SupabaseHTTP.request(
+            url: SupabaseConfig.authURL.appendingPathComponent("user"),
+            method: "GET", accessToken: accessToken)
+        let (data, response) = try await URLSession.shared.data(for: userRequest)
+        try SupabaseHTTP.ensureSuccess(response, data: data)
+        struct OAuthUser: Decodable {
+            let id: String
+            let email: String?
+            let metadata: Metadata?
+
+            struct Metadata: Decodable {
+                let fullName: String?
+                let name: String?
+
+                enum CodingKeys: String, CodingKey {
+                    case fullName = "full_name"
+                    case name
+                }
+            }
+
+            enum CodingKeys: String, CodingKey {
+                case id, email
+                case metadata = "user_metadata"
+            }
+        }
+        let user = try JSONDecoder().decode(OAuthUser.self, from: data)
+        if pendingSocialDisplayName == nil,
+           let name = user.metadata?.fullName ?? user.metadata?.name, !name.isEmpty {
+            pendingSocialDisplayName = name
+        }
+        return SupabaseSession(
+            accessToken: accessToken,
+            refreshToken: refreshToken,
+            expiresAt: Date().addingTimeInterval(TimeInterval(expiresIn)),
+            userID: user.id,
+            email: user.email
+        )
     }
 
     private func adopt(_ newSession: SupabaseSession) {
@@ -473,5 +686,53 @@ final class AuthStore: ObservableObject {
             lastError = (error as NSError).localizedDescription
         }
         isBusy = false
+    }
+}
+
+// MARK: - OAuth helpers
+
+/// The nonce pair for Sign in with Apple: Apple receives the SHA-256
+/// hash on the authorization request, Supabase receives the raw value
+/// with the identity token and hashes it the same way to verify the
+/// token was minted for this sign-in attempt. Pure functions — the
+/// account view calls them from the Apple button's request closure
+/// and keeps the raw value in its own state.
+enum OAuthNonce {
+    static func makeRaw() -> String {
+        var bytes = [UInt8](repeating: 0, count: 32)
+        let status = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+        precondition(status == errSecSuccess, "SecRandomCopyBytes failed")
+        return bytes.map { String(format: "%02x", $0) }.joined()
+    }
+
+    static func sha256Hex(_ raw: String) -> String {
+        SHA256.hash(data: Data(raw.utf8))
+            .map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// Presentation anchor for the Google ASWebAuthenticationSession:
+/// the key window on iOS, the key/main window on macOS.
+private final class WebAuthPresentationCoordinator: NSObject, ASWebAuthenticationPresentationContextProviding {
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        #if canImport(UIKit)
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            if let keyWindow = windowScene.windows.first(where: { $0.isKeyWindow }) {
+                return keyWindow
+            }
+            if let firstWindow = windowScene.windows.first {
+                return firstWindow
+            }
+        }
+        return ASPresentationAnchor()
+        #elseif canImport(AppKit)
+        return NSApplication.shared.keyWindow
+            ?? NSApplication.shared.mainWindow
+            ?? NSApplication.shared.windows.first
+            ?? ASPresentationAnchor()
+        #else
+        return ASPresentationAnchor()
+        #endif
     }
 }
