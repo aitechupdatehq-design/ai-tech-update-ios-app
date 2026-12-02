@@ -29,7 +29,8 @@
 		D15EA5E00000000000000002 /* ScreenshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D15EA5E00000000000000003 /* ScreenshotTests.swift */; };
 		4C57FC96731A40FCA7C15A00 /* Localizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F6B7A6C752140E399D926DD /* Localizer.swift */; };
 		C4D730142C2346BBAEF4CD16 /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 231A5B196BF84EBAA4A7F4D6 /* SearchView.swift */; };
-		5EFDB18B4FB84D23BCEF869A /* BookmarksStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F49650CD565B43739D61AB7B /* BookmarksStore.swift */; };
+		5EFDB18B4FB84D23BCEF869A /* BookmarksStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F49650CD565B43739D61AB7B /* BookmarksStore.swift */; }; 
+		A22100000000000000000012 /* FeedbackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22100000000000000000011 /* FeedbackView.swift */; };
 		A22000000000000000000042 /* AuthStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22000000000000000000041 /* AuthStore.swift */; };
 		A22000000000000000000052 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22000000000000000000051 /* AccountView.swift */; };
 		A22000000000000000000062 /* ProfileEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22000000000000000000061 /* ProfileEditView.swift */; };
@@ -85,7 +86,8 @@
 		D15EA5E00000000000000004 /* AITechUpdateUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AITechUpdateUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8F6B7A6C752140E399D926DD /* Localizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localizer.swift; sourceTree = "<group>"; };
 		231A5B196BF84EBAA4A7F4D6 /* SearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
-		F49650CD565B43739D61AB7B /* BookmarksStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarksStore.swift; sourceTree = "<group>"; };
+		F49650CD565B43739D61AB7B /* BookmarksStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarksStore.swift; sourceTree = "<group>"; }; 
+		A22100000000000000000011 /* FeedbackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackView.swift; sourceTree = "<group>"; };
 	A22000000000000000000041 /* AuthStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthStore.swift; sourceTree = "<group>"; };
 		A22000000000000000000051 /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
 		A22000000000000000000061 /* ProfileEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileEditView.swift; sourceTree = "<group>"; };
@@ -183,7 +185,8 @@
 				7A946F9787EB05AF24935662 /* MembershipStore.swift */,
 				8F6B7A6C752140E399D926DD /* Localizer.swift */,
 				231A5B196BF84EBAA4A7F4D6 /* SearchView.swift */,
-				F49650CD565B43739D61AB7B /* BookmarksStore.swift */,
+				F49650CD565B43739D61AB7B /* BookmarksStore.swift */, 
+				A22100000000000000000011 /* FeedbackView.swift */,
 				A22000000000000000000051 /* AccountView.swift */,
 				A22000000000000000000061 /* ProfileEditView.swift */,
 				A22000000000000000000071 /* DeleteAccountView.swift */,
@@ -385,7 +388,8 @@
 				53E3C7B57F55EB809E3035BD /* MembershipStore.swift in Sources */,
 				4C57FC96731A40FCA7C15A00 /* Localizer.swift in Sources */,
 				C4D730142C2346BBAEF4CD16 /* SearchView.swift in Sources */,
-				5EFDB18B4FB84D23BCEF869A /* BookmarksStore.swift in Sources */,
+				5EFDB18B4FB84D23BCEF869A /* BookmarksStore.swift in Sources */, 
+				A22100000000000000000012 /* FeedbackView.swift in Sources */,
 				A22000000000000000000052 /* AccountView.swift in Sources */,
 				A22000000000000000000062 /* ProfileEditView.swift in Sources */,
 				A22000000000000000000072 /* DeleteAccountView.swift in Sources */,
