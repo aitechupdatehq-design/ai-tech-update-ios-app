@@ -62,7 +62,6 @@ extension Color {
     /// The lime accent used AS TEXT (links, category lines, taglines,
     /// bookmark buttons). Exactly brandLime in dark mode; on light
     /// backgrounds the raw lime is unreadable, so light mode uses a
-}
     /// deepened green with 5:1 contrast on white.
     static let accentText = adaptiveColor(light: "4C7A06", dark: "BFFF3C")
 
