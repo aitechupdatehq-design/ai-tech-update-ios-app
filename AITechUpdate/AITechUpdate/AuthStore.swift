@@ -337,9 +337,8 @@ final class AuthStore: ObservableObject {
         request.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
         request.setValue("true", forHTTPHeaderField: "x-upsert")
         request.httpBody = jpegData
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
+        guard let (_, response) = try? await URLSession.shared.data(for: request),
               let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            _ = data
             return nil
         }
         return SupabaseConfig.baseURL
