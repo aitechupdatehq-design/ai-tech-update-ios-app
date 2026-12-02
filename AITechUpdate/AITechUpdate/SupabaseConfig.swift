@@ -22,6 +22,14 @@ enum SupabaseConfig {
     static var functionsURL: URL { baseURL.appendingPathComponent("functions/v1") }
     static var storageURL: URL { baseURL.appendingPathComponent("storage/v1") }
 
+    /// OAuth (Google) sign-in returns to the app through this custom
+    /// URL scheme, registered in Info.plist under CFBundleURLTypes.
+    /// The full redirect URL must also sit on the Supabase project's
+    /// redirect allowlist (Authentication → URL Configuration) or the
+    /// provider flow ends on an error page instead of in the app.
+    static let oauthRedirectScheme = "aitechupdate"
+    static var oauthRedirectURL: URL { URL(string: "\(oauthRedirectScheme)://auth-callback")! }
+
     /// The four push / profile topics, matching the CHECK constraints
     /// on profiles.favourite_topics and device_tokens topics.
     static let topics = ["apple", "ai", "rumours", "shorts"]
