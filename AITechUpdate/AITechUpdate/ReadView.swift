@@ -18,7 +18,7 @@ struct ReadView: View {
         store.articles.filter { article in
             let matchesQuery = query.isEmpty
                 || article.title.localizedCaseInsensitiveContains(query)
-                || article.paragraphs.joined(separator: " ").localizedCaseInsensitiveContains(query)
+                || article.paragraphs.contains { $0.localizedCaseInsensitiveContains(query) }
             let matchesCategory = selected.map { article.categories.contains($0) } ?? true
             let matchesSaved = !savedOnly || bookmarks.isArticleSaved(article.id)
             return matchesQuery && matchesCategory && matchesSaved
@@ -118,7 +118,7 @@ struct ArticleCardView: View {
         .accessibilityLabel("\(article.title). Label: \(article.label). \(article.byline)")
         .contextMenu {
             ShareLink(item: article.videoURL ?? Channel.websiteURL, subject: Text(article.title),
-                      message: Text("\(article.title) — via AI Tech Update")) {
+                message: Text("\(article.title) — via AI Tech Update")) {
                 Label(L("Share"), systemImage: "square.and.arrow.up")
             }
         }
@@ -170,7 +170,7 @@ struct ArticleReaderView: View {
                 }
                 .accessibilityLabel("Read on the AI Tech Update website")
                 ShareLink(item: article.videoURL ?? Channel.websiteURL, subject: Text(article.title),
-                          message: Text("\(article.title) — via AI Tech Update")) {
+                    message: Text("\(article.title) — via AI Tech Update")) {
                     Label(L("Share this story"), systemImage: "square.and.arrow.up")
                         .font(.headline)
                         .foregroundColor(Color.accentText)
@@ -188,7 +188,7 @@ struct ArticleReaderView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 ShareLink(item: article.videoURL ?? Channel.websiteURL, subject: Text(article.title),
-                          message: Text("\(article.title) — via AI Tech Update")) {
+                    message: Text("\(article.title) — via AI Tech Update")) {
                     Image(systemName: "square.and.arrow.up")
                 }
                 .accessibilityLabel("Share this story")
