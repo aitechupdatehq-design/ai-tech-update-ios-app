@@ -81,7 +81,7 @@ enum FeedMapping {
     static func categories(for category: String) -> [Category] {
         switch category.lowercased() {
         case "ai": return [.ai]
-        case "rumours", "rumors": return [.rumours]
+        case "rumours", "rumors": return .rumours]
         default: return [.news]
         }
     }
@@ -167,7 +167,7 @@ final class ContentStore: ObservableObject {
     init() {
         videos = VideoData.videos
         articles = ArticleData.articles
-        loadCache()
+        Task { await self.loadCache() }
         Task { await self.refreshOnLaunch() }
     }
 
@@ -279,18 +279,31 @@ final class ContentStore: ObservableObject {
         return support.appendingPathComponent("content-feed-cache.json")
     }
 
-    private func loadCache() {
-        guard let url = Self.cacheFileURL,
-              let data = try? Data(contentsOf: url) else { return }
+    private func loadCache() async {
+        guard let url = Self.cacheFileURL else { return }
+        // The cached feed is the full story JSON; reading it
+        // synchronously on the main thread stalls the first frame at
+        // launch, so the read happens off-main.
+        let data = await Task.detached(priority: .utility) { () -> Data? in
+            try? Data(contentsOf: url)
+        }.value
+        // A slow cache read must never overwrite fresher live data
+        // the launch refresh may already have applied.
+        guard let data, !isUsingFeed else { return }
         apply(feedData: data, saveToCache: false)
     }
 
     private static func writeCache(_ data: Data) {
         guard let url = cacheFileURL else { return }
-        try? FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
-        try? data.write(to: url, options: .atomic)
+        // Writing the full feed JSON on the main thread hitches the
+        // UI during every refresh; the write is fire-and-forget, so
+        // it moves off-main too.
+        Task.detached(priority: .utility) {
+            try? FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try? data.write(to: url, options: .atomic)
+        }
     }
 }
