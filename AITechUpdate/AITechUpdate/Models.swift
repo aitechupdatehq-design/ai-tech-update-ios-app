@@ -33,8 +33,8 @@ enum RecentFilter: String, CaseIterable, Identifiable {
 
     /// Categories that count as "Apple" stories for the filter.
     private static let appleCategories: [Category] = [.iphone, .mac, .appleHome, .software, .launches]
-
     func matches(_ video: Video) -> Bool {
+
         // Feed-driven content carries its own bucket; use it directly.
         if let bucket = video.feedBucket {
             return self == .all || self == bucket
@@ -159,7 +159,7 @@ enum Channel {
     static let channelID = "UCB4weQZ8aSbdLg4b2MUA0Wg"
     static let channelURL = URL(string: "https://www.youtube.com/@AITechUpdateHQ")!
     static let subscribeURL = URL(string: "https://www.youtube.com/@AITechUpdateHQ?sub_confirmation=1")!
-    static let websiteURL = URL(string: "https://muse.ai/s/ai-tech-update-website-xat60fxy3bxcxa2/tSvHQPiLftk7lSh9waJEB0oX3MK5bCvCZM7DzvWhwLY")!
+    static let websiteURL = URL(string: "https://aitechupdate.ca")!
     static let donateURL = URL(string: "https://www.paypal.com/paypalme/AITechUpdateHQ")!
     /// Card / Apple Pay donation page (Stripe payment link). Nil until the
     /// page exists — the Support screen only shows that button when this
