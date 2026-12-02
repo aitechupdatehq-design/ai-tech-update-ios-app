@@ -66,7 +66,8 @@ struct SupportView: View {
         }
         .background(BrandBackground())
         .navigationTitle("Support")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.inline)         
+        .hideAncestorNavigationBar()
         .task {
             if membership.product == nil {
                 await membership.loadProduct()
