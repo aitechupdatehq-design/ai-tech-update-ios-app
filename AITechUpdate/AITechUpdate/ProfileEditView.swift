@@ -1,14 +1,17 @@
 import SwiftUI
 import PhotosUI
+import CoreLocation
+import Combine
 
 // MARK: - Profile editing
 
 /// Edit (or, right after first sign-in, create) the user's profile:
 /// display name, unique handle, bio, location, favourite topics, and
-/// a profile picture — one of the brand presets, or an uploaded photo
-/// stored in the avatars bucket under the user's own folder. Optional
-/// fields stay optional; only the display name and handle are asked
-/// for during setup.
+/// a profile picture — an uploaded photo stored in the avatars bucket
+/// under the user's own folder. The location can also be filled from
+/// the device's current locality via the "Use my location" button.
+/// Optional fields stay optional; only the display name and handle
+/// are asked for during setup.
 struct ProfileEditView: View {
     @EnvironmentObject private var auth: AuthStore
     @Environment(\.dismiss) private var dismiss
@@ -26,7 +29,8 @@ struct ProfileEditView: View {
     @State private var isUploadingPhoto = false
     @State private var didLoad = false
 
-    private static let presets = ["chip-lime", "mark-navy", "ring-lime"]
+    @StateObject private var locationFetcher = ProfileLocationFetcher()
+    @State private var locationNote: String?
 
     var body: some View {
         List {
@@ -34,14 +38,6 @@ struct ProfileEditView: View {
                 HStack(spacing: 14) {
                     ProfileAvatarView(avatarURL: avatarURL, size: 60)
                     VStack(alignment: .leading, spacing: 6) {
-                        Picker(L("Picture"), selection: presetSelection) {
-                            Text(L("Uploaded photo")).tag(String?.none)
-                            ForEach(Self.presets, id: \.self) { preset in
-                                Text(presetLabel(preset)).tag(Optional("preset:\(preset)"))
-                            }
-                        }
-                        .pickerStyle(.menu)
-
                         PhotosPicker(selection: $photoItem, matching: .images) {
                             HStack {
                                 Text(L("Upload a photo"))
@@ -73,6 +69,30 @@ struct ProfileEditView: View {
                     .lineLimit(2...4)
                 TextField(L("Location (optional)"), text: $location)
                     .textContentType(.location)
+                Button {
+                    locationNote = nil
+                    locationFetcher.fetchLocality { locality in
+                        if let locality {
+                            location = locality
+                        } else {
+                            locationNote = L("Couldn't get your location — check that Location Services are on for AI Tech Update in Settings, or type your location instead.")
+                        }
+                    }
+                } label: {
+                    HStack {
+                        Label(L("Use my location"), systemImage: "location.fill")
+                        if locationFetcher.isLocating {
+                            Spacer()
+                            ProgressView()
+                        }
+                    }
+                }
+                .disabled(locationFetcher.isLocating)
+                if let locationNote {
+                    Text(locationNote)
+                        .font(.footnote)
+                        .foregroundColor(.secondaryText)
+                }
             } header: {
                 Text(L("About you"))
             } footer: {
@@ -122,7 +142,7 @@ struct ProfileEditView: View {
         .scrollContentBackground(.hidden)
         .background(BrandBackground())
         .tint(Color.accentText)
-        .navigationTitle(L(isSetup ? "Set Up Your Profile" : "Edit Profile"))         
+        .navigationTitle(L(isSetup ? "Set Up Your Profile" : "Edit Profile"))
                 .hideAncestorNavigationBar()
         .onAppear {
             guard !didLoad else { return }
@@ -166,31 +186,6 @@ struct ProfileEditView: View {
         )
     }
 
-    /// The picture picker works on the same stored value the profile
-    /// uses: nil = uploaded photo (or none yet), "preset:<id>" = one
-    /// of the brand marks.
-    private var presetSelection: Binding<String?> {
-        Binding(
-            get: { avatarURL?.hasPrefix("preset:") == true ? avatarURL : nil },
-            set: { newValue in
-                if let newValue {
-                    avatarURL = newValue
-                } else if avatarURL?.hasPrefix("preset:") == true {
-                    avatarURL = nil
-                }
-            }
-        )
-    }
-
-    private func presetLabel(_ preset: String) -> String {
-        switch preset {
-        case "chip-lime": return L("Lime chip")
-        case "mark-navy": return L("Navy mark")
-        case "ring-lime": return L("Lime ring")
-        default: return preset
-        }
-    }
-
     private func topicBinding(_ topic: String) -> Binding<Bool> {
         Binding(
             get: { favouriteTopics.contains(topic) },
@@ -231,5 +226,89 @@ struct ProfileEditView: View {
         #else
         return data
         #endif
+    }
+}
+
+// MARK: - One-shot location for the profile form
+
+/// Fetches the device's current locality once, when the user taps
+/// "Use my location" on the profile form. Asks for When-In-Use
+/// permission when it hasn't been decided yet, reverse-geocodes the
+/// first fix to "City, Province/State", and hands the string back on
+/// the main queue. Every failure — permission denied, no fix, no
+/// placemark — completes with nil so the form can show a short note
+/// instead of failing. One-shot only: no background modes, no
+/// continuous updates, nothing is stored or sent anywhere — the
+/// resulting text lands in the form's Location field, and only what
+/// the user then saves becomes part of their profile.
+final class ProfileLocationFetcher: NSObject, ObservableObject, CLLocationManagerDelegate {
+    @Published private(set) var isLocating = false
+
+    private let manager = CLLocationManager()
+    private let geocoder = CLGeocoder()
+    private var completion: ((String?) -> Void)?
+
+    override init() {
+        super.init()
+        manager.delegate = self
+        manager.desiredAccuracy = kCLLocationAccuracyKilometer
+    }
+
+    /// Starts a one-shot fetch, asking for permission first when the
+    /// user hasn't decided yet. A tap while a fetch is already
+    /// running is ignored.
+    func fetchLocality(completion: @escaping (String?) -> Void) {
+        guard !isLocating else { return }
+        self.completion = completion
+        isLocating = true
+        switch manager.authorizationStatus {
+        case .notDetermined:
+            manager.requestWhenInUseAuthorization()
+        case .authorizedWhenInUse, .authorizedAlways:
+            manager.requestLocation()
+        default:
+            finish(nil)
+        }
+    }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        // Also fires once when the delegate is first set; the guard
+        // keeps that initial callback from doing anything.
+        guard isLocating, completion != nil else { return }
+        switch manager.authorizationStatus {
+        case .authorizedWhenInUse, .authorizedAlways:
+            manager.requestLocation()
+        case .notDetermined:
+            break // The user hasn't answered the prompt yet.
+        default:
+            finish(nil)
+        }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard let location = locations.first else {
+            finish(nil)
+            return
+        }
+        geocoder.reverseGeocodeLocation(location) { [weak self] placemarks, _ in
+            let placemark = placemarks?.first
+            let parts = [placemark?.locality, placemark?.administrativeArea]
+                .compactMap { $0 }
+                .filter { !$0.isEmpty }
+            self?.finish(parts.isEmpty ? nil : parts.joined(separator: ", "))
+        }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        finish(nil)
+    }
+
+    private func finish(_ locality: String?) {
+        let completion = self.completion
+        self.completion = nil
+        DispatchQueue.main.async { [weak self] in
+            self?.isLocating = false
+            completion?(locality)
+        }
     }
 }
