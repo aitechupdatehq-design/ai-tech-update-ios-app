@@ -62,6 +62,107 @@ extension Color {
     /// The lime accent used AS TEXT (links, category lines, taglines,
     /// bookmark buttons). Exactly brandLime in dark mode; on light
     /// backgrounds the raw lime is unreadable, so light mode uses a
+
+// MARK: - Ancestor navigation bar (Settings / About sub-screens)
+//
+// APPEND to Theme.swift (end of file) — fixes package Dec 2, 2026.
+//
+// The app has six tabs, so on iPhone the About and Settings tabs live
+// under the tab bar's "More" item: UIKit pushes those tabs onto the
+// More navigation controller, and each tab ALSO has its own
+// NavigationStack. A screen pushed inside the tab's stack then shows
+// TWO navigation bars, each with its own back chevron — the ancestor
+// controller's on top, the tab stack's below it.
+//
+// A pushed sub-screen applies .hideAncestorNavigationBar() to hide the
+// ANCESTOR controller's bar for exactly as long as it is on screen,
+// leaving its own stack's bar — one back button — in charge. The
+// ancestor bar returns when the tab's stack pops back to its root, or
+// when the tab itself is dismissed. When there is no ancestor
+// controller (iPad, Mac, or any layout where the tab was not pushed),
+// this is a no-op. Apply to pushed sub-screens only, never to a tab
+// root (the root keeps the ancestor bar's back-to-list chevron, which
+// is the route back to the More list).
+
+#if canImport(UIKit)
+final class AncestorNavigationBarHider: UIViewController {
+    private weak var innerNavigationController: UINavigationController?
+    private weak var ancestorNavigationController: UINavigationController?
+    private weak var tabRootViewController: UIViewController?
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        captureNavigationControllers()
+        ancestorNavigationController?.setNavigationBarHidden(true, animated: animated)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        // Restore the ancestor bar only once the tab's own stack is
+        // back at its root (Account → Edit Profile keeps it hidden,
+        // because the deeper screen's own hider is active), or when
+        // the whole tab has been popped off the ancestor controller
+        // (its top view controller is no longer the tab's root).
+        guard let ancestor = ancestorNavigationController else { return }
+        let backAtStackRoot = (innerNavigationController?.viewControllers.count ?? 0) <= 1
+        let tabDismissed = tabRootViewController != nil
+            && ancestor.topViewController !== tabRootViewController
+        if backAtStackRoot || tabDismissed {
+            ancestor.setNavigationBarHidden(false, animated: animated)
+        }
+    }
+
+    private func captureNavigationControllers() {
+        guard innerNavigationController == nil else { return }
+        guard let inner = navigationController else { return }
+        innerNavigationController = inner
+        // Walk up from the tab's own navigation stack: the first
+        // DIFFERENT navigation controller found above the tab's
+        // hosting controller is the ancestor (on iPhone, the More
+        // controller). Its top view controller at this moment is the
+        // tab's root — remember it for the restore check above.
+        var node = inner.parent
+        while let current = node {
+            if let ancestor = current.navigationController, ancestor !== inner {
+                ancestorNavigationController = ancestor
+                tabRootViewController = ancestor.topViewController
+                return
+            }
+            node = current.parent
+        }
+    }
+}
+
+private struct AncestorNavigationBarHiderRepresentable: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> AncestorNavigationBarHider {
+        AncestorNavigationBarHider()
+    }
+
+    func updateUIViewController(_ uiViewController: AncestorNavigationBarHider, context: Context) {}
+}
+#endif
+
+extension View {
+    /// Hides the navigation bar of any ancestor navigation controller
+    /// (on iPhone, the tab bar's More controller) while this screen is
+    /// pushed inside its tab's own NavigationStack, so the screen
+    /// shows exactly one back button. No-op on platforms and layouts
+    /// without an ancestor controller. Apply to pushed sub-screens
+    /// only, never to a tab root.
+    @ViewBuilder
+    func hideAncestorNavigationBar() -> some View {
+        #if canImport(UIKit)
+        background(
+            AncestorNavigationBarHiderRepresentable()
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        )
+        #else
+        self
+        #endif
+    }
+}
     /// deepened green with 5:1 contrast on white.
     static let accentText = adaptiveColor(light: "4C7A06", dark: "BFFF3C")
 
@@ -465,5 +566,106 @@ struct TextSizeModifier: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+// MARK: - Ancestor navigation bar (Settings / About sub-screens)
+//
+// APPEND to Theme.swift (end of file) — fixes package Dec 2, 2026.
+//
+// The app has six tabs, so on iPhone the About and Settings tabs live
+// under the tab bar's "More" item: UIKit pushes those tabs onto the
+// More navigation controller, and each tab ALSO has its own
+// NavigationStack. A screen pushed inside the tab's stack then shows
+// TWO navigation bars, each with its own back chevron — the ancestor
+// controller's on top, the tab stack's below it.
+//
+// A pushed sub-screen applies .hideAncestorNavigationBar() to hide the
+// ANCESTOR controller's bar for exactly as long as it is on screen,
+// leaving its own stack's bar — one back button — in charge. The
+// ancestor bar returns when the tab's stack pops back to its root, or
+// when the tab itself is dismissed. When there is no ancestor
+// controller (iPad, Mac, or any layout where the tab was not pushed),
+// this is a no-op. Apply to pushed sub-screens only, never to a tab
+// root (the root keeps the ancestor bar's back-to-list chevron, which
+// is the route back to the More list).
+
+#if canImport(UIKit)
+final class AncestorNavigationBarHider: UIViewController {
+    private weak var innerNavigationController: UINavigationController?
+    private weak var ancestorNavigationController: UINavigationController?
+    private weak var tabRootViewController: UIViewController?
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        captureNavigationControllers()
+        ancestorNavigationController?.setNavigationBarHidden(true, animated: animated)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        // Restore the ancestor bar only once the tab's own stack is
+        // back at its root (Account → Edit Profile keeps it hidden,
+        // because the deeper screen's own hider is active), or when
+        // the whole tab has been popped off the ancestor controller
+        // (its top view controller is no longer the tab's root).
+        guard let ancestor = ancestorNavigationController else { return }
+        let backAtStackRoot = (innerNavigationController?.viewControllers.count ?? 0) <= 1
+        let tabDismissed = tabRootViewController != nil
+            && ancestor.topViewController !== tabRootViewController
+        if backAtStackRoot || tabDismissed {
+            ancestor.setNavigationBarHidden(false, animated: animated)
+        }
+    }
+
+    private func captureNavigationControllers() {
+        guard innerNavigationController == nil else { return }
+        guard let inner = navigationController else { return }
+        innerNavigationController = inner
+        // Walk up from the tab's own navigation stack: the first
+        // DIFFERENT navigation controller found above the tab's
+        // hosting controller is the ancestor (on iPhone, the More
+        // controller). Its top view controller at this moment is the
+        // tab's root — remember it for the restore check above.
+        var node = inner.parent
+        while let current = node {
+            if let ancestor = current.navigationController, ancestor !== inner {
+                ancestorNavigationController = ancestor
+                tabRootViewController = ancestor.topViewController
+                return
+            }
+            node = current.parent
+        }
+    }
+}
+
+private struct AncestorNavigationBarHiderRepresentable: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> AncestorNavigationBarHider {
+        AncestorNavigationBarHider()
+    }
+
+    func updateUIViewController(_ uiViewController: AncestorNavigationBarHider, context: Context) {}
+}
+#endif
+
+extension View {
+    /// Hides the navigation bar of any ancestor navigation controller
+    /// (on iPhone, the tab bar's More controller) while this screen is
+    /// pushed inside its tab's own NavigationStack, so the screen
+    /// shows exactly one back button. No-op on platforms and layouts
+    /// without an ancestor controller. Apply to pushed sub-screens
+    /// only, never to a tab root.
+    @ViewBuilder
+    func hideAncestorNavigationBar() -> some View {
+        #if canImport(UIKit)
+        background(
+            AncestorNavigationBarHiderRepresentable()
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        )
+        #else
+        self
+        #endif
     }
 }
