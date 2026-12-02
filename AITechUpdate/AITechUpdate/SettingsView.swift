@@ -31,14 +31,25 @@ struct SettingsView: View {
 
     /// Turning the festive icon on/off goes through UIKit's alternate-icon
     /// API; the toggle's state is kept in @State so it reflects the switch
-    /// immediately, and the system applies the icon change itself.
+    /// immediately. The set call is asynchronous, so its completion
+    /// handler reconciles the toggle with the icon the system is
+    /// actually using — if the change was refused, the toggle snaps
+    /// back instead of claiming an icon the phone isn't showing. The
+    /// state is also re-read from the system whenever Settings
+    /// appears (see .onAppear below), because the system returns the
+    /// icon to the primary one when the app is reinstalled, and a
+    /// long-lived tab's @State would otherwise keep the stale value.
     private var festiveIconBinding: Binding<Bool> {
         Binding(
             get: { festiveIconOn },
             set: { newValue in
                 festiveIconOn = newValue
                 guard UIApplication.shared.supportsAlternateIcons else { return }
-                UIApplication.shared.setAlternateIconName(newValue ? "AppIcon-Festive" : nil) { _ in }
+                UIApplication.shared.setAlternateIconName(newValue ? "AppIcon-Festive" : nil) { _ in
+                    DispatchQueue.main.async {
+                        festiveIconOn = UIApplication.shared.alternateIconName == "AppIcon-Festive"
+                    }
+                }
             }
         )
     }
@@ -259,6 +270,9 @@ struct SettingsView: View {
             .background(BrandBackground())
             .tint(Color.accentText)
             .navigationTitle(L("Settings"))
+            .onAppear {
+                festiveIconOn = UIApplication.shared.alternateIconName == "AppIcon-Festive"
+            }
         }
     }
 
