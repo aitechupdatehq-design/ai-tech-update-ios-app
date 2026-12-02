@@ -18,9 +18,16 @@ workflows:
         script: xcode-project use-profiles
       - name: Build ad hoc ipa
         script: |
+          set +e
           xcode-project build-ipa \
             --project "$XCODE_PROJECT" \
             --scheme "$XCODE_SCHEME"
+          status=$?
+          if [ $status -ne 0 ]; then
+            echo "=== COMPILER DIAGNOSTICS ==="
+            grep -h -B2 -A8 "error:" /tmp/xcodebuild_logs/*.log | head -200
+          fi
+          exit $status
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
