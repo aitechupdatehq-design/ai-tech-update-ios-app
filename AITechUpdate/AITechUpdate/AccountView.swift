@@ -14,6 +14,11 @@ struct AccountView: View {
     @State private var email = ""
     @State private var password = ""
     @State private var mode: Mode = .signIn
+    /// Show/hide for the password field (2.0 fixes, Dec 2, 2026): the
+    /// bare SecureField rendered as an unlabelled blank row on the
+    /// light row background, so the form now labels both credential
+    /// fields explicitly and offers an eye toggle.
+    @State private var isPasswordVisible = false
 
     private enum Mode {
         case signIn, signUp
@@ -31,6 +36,7 @@ struct AccountView: View {
         .background(BrandBackground())
         .tint(Color.accentText)
         .navigationTitle(L("Account"))
+        .hideAncestorNavigationBar()
     }
 
     // MARK: Signed out
@@ -44,15 +50,54 @@ struct AccountView: View {
             }
             .pickerStyle(.segmented)
 
-            TextField(L("Email"), text: $email)
-                .textContentType(.emailAddress)
-                .autocorrectionDisabled()
-                #if os(iOS)
-                .textInputAutocapitalization(.never)
-                .keyboardType(.emailAddress)
-                #endif
-            SecureField(L("Password"), text: $password)
-                .textContentType(mode == .signIn ? .password : .newPassword)
+            // Labelled credential rows (2.0 fixes, Dec 2, 2026): a
+            // visible caption above each field plus a forced primary
+            // text colour, so neither field can read as empty space
+            // the way the unlabelled SecureField did.
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L("Email"))
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                    .foregroundColor(.secondaryText)
+                TextField(L("Email"), text: $email)
+                    .foregroundColor(.primaryText)
+                    .textContentType(.emailAddress)
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    .keyboardType(.emailAddress)
+                    #endif
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L("Password"))
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                    .foregroundColor(.secondaryText)
+                HStack(spacing: 8) {
+                    if isPasswordVisible {
+                        TextField(L("Password"), text: $password)
+                            .foregroundColor(.primaryText)
+                            .textContentType(mode == .signIn ? .password : .newPassword)
+                            .autocorrectionDisabled()
+                            #if os(iOS)
+                            .textInputAutocapitalization(.never)
+                            #endif
+                    } else {
+                        SecureField(L("Password"), text: $password)
+                            .foregroundColor(.primaryText)
+                            .textContentType(mode == .signIn ? .password : .newPassword)
+                    }
+                    Button {
+                        isPasswordVisible.toggle()
+                    } label: {
+                        Image(systemName: isPasswordVisible ? "eye.slash" : "eye")
+                            .foregroundColor(.secondaryText)
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(L(isPasswordVisible ? "Hide password" : "Show password"))
+                }
+            }
 
             Button {
                 Task {
