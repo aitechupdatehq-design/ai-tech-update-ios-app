@@ -390,7 +390,7 @@
 				A22000000000000000000062 /* ProfileEditView.swift in Sources */,
 				A22000000000000000000072 /* DeleteAccountView.swift in Sources */,
 				A22000000000000000000042 /* AuthStore.swift in Sources */,
-				A22000000000000000000012 /* SupabaseConfig.swift in Sources */,
+				A2200000000000000000012 /* SupabaseConfig.swift in Sources */,
 				A22000000000000000000022 /* KeychainStore.swift in Sources */,
 				A22000000000000000000032 /* PushRegistrar.swift in Sources */,
 				49253FE0D4954F6D91FC21F5 /* NotificationsManager.swift in Sources */,
