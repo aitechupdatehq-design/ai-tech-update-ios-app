@@ -1,4 +1,5 @@
 import SwiftUI
+import AuthenticationServices
 
 // MARK: - Account (Settings → Account)
 
@@ -9,7 +10,8 @@ import SwiftUI
 /// Signed in, it shows the profile summary and leads to profile
 /// editing and account deletion.
 struct AccountView: View {
-    @EnvironmentObject private var auth: AuthStore
+    @EnvironmentObject private var auth: AuthStore 
+    @Environment(\.colorScheme) private var colorScheme
 
     @State private var email = ""
     @State private var password = ""
@@ -18,7 +20,8 @@ struct AccountView: View {
     /// bare SecureField rendered as an unlabelled blank row on the
     /// light row background, so the form now labels both credential
     /// fields explicitly and offers an eye toggle.
-    @State private var isPasswordVisible = false
+    @State private var isPasswordVisible = false 
+    @State private var appleRawNonce = ""
 
     private enum Mode {
         case signIn, signUp
@@ -126,6 +129,50 @@ struct AccountView: View {
         }
         .listRowBackground(Color.rowBackground)
 
+                Section {
+            SignInWithAppleButton(.continue) { request in
+                let rawNonce = OAuthNonce.makeRaw()
+                appleRawNonce = rawNonce
+                request.nonce = OAuthNonce.sha256Hex(rawNonce)
+                request.requestedScopes = [.fullName, .email]
+            } onCompletion: { result in
+                Task { await auth.completeAppleSignIn(result: result, rawNonce: appleRawNonce) }
+            }
+            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+            .frame(height: 48)
+            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 4, trailing: 16))
+
+            Button {
+                Task { await auth.signInWithGoogle() }
+            } label: {
+                HStack(spacing: 10) {
+                    // Text "G" in Google's blue stands in for the
+                    // official multicolour G asset, which the project
+                    // does not ship yet (see ACCOUNT-PROVIDERS.md).
+                    Text("G")
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundColor(Color(hex: "4285F4"))
+                    Text(L("Continue with Google"))
+                        .fontWeight(.medium)
+                        .foregroundColor(Color(hex: "1F1F1F"))
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 48)
+                .background(Color.white)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .stroke(Color.black.opacity(0.15), lineWidth: 1)
+                )
+            }
+            .buttonStyle(.borderless)
+            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 8, trailing: 16))
+        } header: {
+            Text(L("Or continue with"))
+        } footer: {
+            Text(L("Apple and Google handle the sign-in themselves — we never see those passwords. If you hide your email with Apple, Apple gives us a private relay address instead; it still forwards to you."))
+        }
+        .listRowBackground(Color.rowBackground)
         if let pending = auth.pendingConfirmationEmail {
             Section {
                 Label {
