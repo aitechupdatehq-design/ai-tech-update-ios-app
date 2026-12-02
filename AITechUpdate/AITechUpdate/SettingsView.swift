@@ -211,6 +211,12 @@ struct SettingsView: View {
                         Label(L("Support the channel"), systemImage: "heart.fill")
                             .foregroundColor(.primaryText)
                     }
+                    NavigationLink {
+                        FeedbackView()
+                    } label: {
+                        Label(L("Submit Feedback"), systemImage: "text.bubble")
+                            .foregroundColor(.primaryText)
+                    }
                     LabeledContent {
                         Text(L(membership.isSupporter ? "Supporter — thank you" : "Not subscribed"))
                     } label: {
