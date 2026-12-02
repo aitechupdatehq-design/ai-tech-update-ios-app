@@ -274,16 +274,21 @@ struct AccountView: View {
 // MARK: - Avatar rendering
 
 /// Renders a profile's avatar from its stored value: an uploaded
-/// photo's public URL, a "preset:<id>" brand mark, or — with neither
-/// — a neutral placeholder. Presets are drawn from the brand colours
-/// so they read as part of the app, not stock imagery.
+/// photo's public URL, an "asset:<name>" bundled AI character image,
+/// a "preset:<id>" brand mark, or — with none of those — a neutral
+/// placeholder. Presets are drawn from the brand colours so they
+/// read as part of the app, not stock imagery.
 struct ProfileAvatarView: View {
     let avatarURL: String?
     var size: CGFloat = 44
 
     var body: some View {
         Group {
-            if let avatarURL, let url = URL(string: avatarURL), avatarURL.hasPrefix("http") {
+            if let avatarURL, avatarURL.hasPrefix("asset:") {
+                Image(String(avatarURL.dropFirst("asset:".count)))
+                    .resizable()
+                    .scaledToFill()
+            } else if let avatarURL, let url = URL(string: avatarURL), avatarURL.hasPrefix("http") {
                 AsyncImage(url: url) { image in
                     image.resizable().scaledToFill()
                 } placeholder: {
