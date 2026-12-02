@@ -135,7 +135,7 @@ struct ProfileEditView: View {
                 favouriteTopics = Set(profile.favouriteTopics)
             }
         }
-        .onChange(of: photoItem) { _, newItem in
+        .onChange(of: photoItem) { newItem in
             guard let newItem else { return }
             Task { await uploadPhoto(newItem) }
         }
