@@ -122,7 +122,8 @@ struct ProfileEditView: View {
         .scrollContentBackground(.hidden)
         .background(BrandBackground())
         .tint(Color.accentText)
-        .navigationTitle(L(isSetup ? "Set Up Your Profile" : "Edit Profile"))
+        .navigationTitle(L(isSetup ? "Set Up Your Profile" : "Edit Profile"))         
+                .hideAncestorNavigationBar()
         .onAppear {
             guard !didLoad else { return }
             didLoad = true
@@ -133,6 +134,7 @@ struct ProfileEditView: View {
                 location = profile.location ?? ""
                 avatarURL = profile.avatarURL
                 favouriteTopics = Set(profile.favouriteTopics)
+                
             }
         }
         .onChange(of: photoItem) { newItem in
