@@ -90,5 +90,7 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Your location is used only when you tap Use My Location, to fill in your profile location.</string>
 </dict>
 </plist>
