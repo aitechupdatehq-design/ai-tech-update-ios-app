@@ -130,6 +130,12 @@ struct SupportView: View {
             Text("The subscription auto-renews monthly until cancelled. Cancel anytime in your Apple ID subscription settings. Payment is charged to your Apple ID.")
                 .font(.caption)
                 .foregroundColor(.secondaryText)
+            HStack(spacing: 16) {
+                Link("Terms of Use", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula")!)
+                Link("Privacy Policy", destination: URL(string: "https://aitechupdate.ca/#privacy")!)
+            }
+            .font(.caption)
+            .foregroundColor(.accentText)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
