@@ -35,20 +35,29 @@ struct ProfileEditView: View {
     var body: some View {
         List {
             Section {
-                HStack(spacing: 14) {
-                    ProfileAvatarView(avatarURL: avatarURL, size: 60)
-                    VStack(alignment: .leading, spacing: 6) {
-                        PhotosPicker(selection: $photoItem, matching: .images) {
-                            HStack {
-                                Text(L("Upload a photo"))
-                                if isUploadingPhoto {
-                                    ProgressView()
-                                }
+                VStack(alignment: .leading, spacing: 12) {
+                    // One clean picker: the three bundled AI
+                    // characters plus an upload tile that previews
+                    // the current uploaded photo (or a camera tile
+                    // when there is none). The selected option gets
+                    // a lime ring and a checkmark.
+                    HStack(spacing: 14) {
+                        ForEach(Self.aiAvatarNames, id: \.self) { name in
+                            avatarChoiceTile(name: name)
+                        }
+                        uploadTile
+                    }
+                    PhotosPicker(selection: $photoItem, matching: .images) {
+                        HStack {
+                            Text(L("Upload a photo"))
+                            if isUploadingPhoto {
+                                ProgressView()
                             }
                         }
-                        .disabled(isUploadingPhoto)
                     }
+                    .disabled(isUploadingPhoto)
                 }
+                .padding(.vertical, 4)
             } header: {
                 Text(L("Profile picture"))
             }
@@ -184,6 +193,85 @@ struct ProfileEditView: View {
             links: auth.profile?.links ?? [:],
             favouriteTopics: SupabaseConfig.topics.filter { favouriteTopics.contains($0) }
         )
+    }
+
+    // MARK: Profile picture choices
+
+    /// Bundled AI character avatars, by asset-catalog name.
+    /// Choosing one stores "asset:<name>" as the profile's avatar
+    /// value; ProfileAvatarView renders those from the asset
+    /// catalog. Uploaded photos keep their public URL as before.
+    private static let aiAvatarNames = ["AvatarAI1", "AvatarAI2", "AvatarAI3"]
+
+    /// The upload tile is the selected option whenever the current
+    /// value is an uploaded photo's URL (or a legacy preset) rather
+    /// than one of the bundled characters.
+    private var isUploadSelected: Bool {
+        guard let avatarURL else { return false }
+        return !avatarURL.hasPrefix("asset:")
+    }
+
+    @ViewBuilder
+    private func selectionBadge(_ isSelected: Bool) -> some View {
+        if isSelected {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(Color.accentText)
+                .background(Circle().fill(Color.rowBackground))
+                .offset(x: 2, y: 2)
+        }
+    }
+
+    private func avatarChoiceTile(name: String) -> some View {
+        let isSelected = avatarURL == "asset:\(name)"
+        return Button {
+            avatarURL = "asset:\(name)"
+        } label: {
+            Image(name)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 56, height: 56)
+                .clipShape(Circle())
+                .overlay(
+                    Circle().stroke(isSelected ? Color.accentText : Color.clear, lineWidth: 3)
+                )
+                .overlay(alignment: .bottomTrailing) {
+                    selectionBadge(isSelected)
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L("AI character avatar"))
+    }
+
+    /// The fourth picker option: previews the current uploaded
+    /// photo (or legacy preset) via ProfileAvatarView, or shows a
+    /// camera tile when there is none. Tapping it opens the photo
+    /// picker, exactly like the "Upload a photo" button below.
+    private var uploadTile: some View {
+        PhotosPicker(selection: $photoItem, matching: .images) {
+            ZStack {
+                if let avatarURL, !avatarURL.hasPrefix("asset:") {
+                    ProfileAvatarView(avatarURL: avatarURL, size: 56)
+                } else {
+                    Circle()
+                        .fill(Color.brandNavy.opacity(0.12))
+                        .frame(width: 56, height: 56)
+                        .overlay(
+                            Image(systemName: "camera.fill")
+                                .foregroundColor(.secondaryText)
+                        )
+                }
+            }
+            .frame(width: 56, height: 56)
+            .overlay(
+                Circle().stroke(isUploadSelected ? Color.accentText : Color.clear, lineWidth: 3)
+            )
+            .overlay(alignment: .bottomTrailing) {
+                selectionBadge(isUploadSelected)
+            }
+        }
+        .disabled(isUploadingPhoto)
+        .accessibilityLabel(L("Upload a photo"))
     }
 
     private func topicBinding(_ topic: String) -> Binding<Bool> {
