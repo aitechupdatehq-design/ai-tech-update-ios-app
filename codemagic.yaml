@@ -33,3 +33,44 @@ workflows:
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
+
+  platform-apps:
+    name: Platform Apps (Watch + Vision)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+      vars:
+        XCODE_PROJECT: "AITechUpdate/AITechUpdate.xcodeproj"
+    scripts:
+      - name: Build watchOS app (unsigned simulator build)
+        script: |
+          xcodebuild build -project "$XCODE_PROJECT" -scheme AITechUpdateWatch -destination "generic/platform=watchOS Simulator" CODE_SIGNING_ALLOWED=NO
+      - name: Build visionOS app (unsigned simulator build)
+        script: |
+          xcodebuild build -project "$XCODE_PROJECT" -scheme AITechUpdateVision -destination "generic/platform=visionOS Simulator" -derivedDataPath build/vision-dd CODE_SIGNING_ALLOWED=NO
+      - name: Record visionOS simulator video
+        script: |
+          set +e
+          APP_PATH=$(find build/vision-dd/Build/Products -name "AITechUpdateVision.app" | head -1)
+          echo "App path: $APP_PATH"
+          RUNTIME=$(xcrun simctl list runtimes | grep -i "visionOS" | tail -1 | grep -oE "com\.apple[^ ]*$")
+          echo "Runtime: $RUNTIME"
+          DEVICE_ID=$(xcrun simctl list devices | grep -i "Vision Pro" | head -1 | grep -oE "\([0-9A-F-]+\)" | tr -d "()")
+          if [ -z "$DEVICE_ID" ]; then
+            DEVICE_ID=$(xcrun simctl create "VisionProRec" "Apple Vision Pro" "$RUNTIME")
+          fi
+          echo "Device: $DEVICE_ID"
+          xcrun simctl boot "$DEVICE_ID"
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          xcrun simctl install "$DEVICE_ID" "$APP_PATH"
+          xcrun simctl launch "$DEVICE_ID" com.aitechupdate.app.vision
+          sleep 8
+          xcrun simctl io "$DEVICE_ID" recordVideo --codec=h264 vision-recording.mp4 &
+          REC_PID=$!
+          sleep 22
+          kill -INT $REC_PID
+          wait $REC_PID
+          ls -la vision-recording.mp4
+    artifacts:
+      - vision-recording.mp4
