@@ -21,6 +21,9 @@ struct SettingsView: View {
     @AppStorage("autoRefreshStories") private var autoRefreshStories = true
     @AppStorage("appLanguage") private var appLanguage = "system"
     @AppStorage("storyAlertsEnabled") private var storyAlertsEnabled = false
+    // 3.1: the optional app lock (see AppLock.swift). AppLockManager
+    // reads this same "appLockEnabled" user default.
+    @AppStorage("appLockEnabled") private var appLockEnabled = false
 
     @State private var currentIconName: String? = UIApplication.shared.alternateIconName
     @State private var showClearCacheConfirm = false
@@ -99,6 +102,18 @@ struct SettingsView: View {
                         .foregroundColor(.primaryText)
                 } header: {
                     Text(L("Quick Settings"))
+                }
+                .listRowBackground(Color.rowBackground)
+
+                // 3.1 (security item 4): the optional app lock.
+                Section {
+                    Toggle(L("App lock"), isOn: $appLockEnabled)
+                        .foregroundColor(.primaryText)
+                    Text(L("When on, the app asks for Face ID or Touch ID after a minute in the background, and hides its content in the app switcher."))
+                        .font(.caption)
+                        .foregroundColor(.secondaryText)
+                } header: {
+                    Text(L("Privacy"))
                 }
                 .listRowBackground(Color.rowBackground)
 
