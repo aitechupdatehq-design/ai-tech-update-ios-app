@@ -89,12 +89,19 @@ enum FeedMapping {
     static func videos(from items: [FeedItem]) -> [Video] {
         var seen = Set<String>()
         return items.compactMap { item in
+            // 3.1 (security item 1): the YouTube ID is validated before
+            // it can reach a watch/embed/thumbnail URL — a malformed or
+            // poisoned ID drops the video entry entirely rather than
+            // smuggling an arbitrary string into a URL.
             guard item.type == "video" || item.type == "short",
-                  let youtubeID = item.youtubeId, !youtubeID.isEmpty,
+                  let youtubeID = FeedLinkValidator.sanitizedYouTubeID(item.youtubeId),
                   seen.insert(youtubeID).inserted else { return nil }
             let isShort = item.type == "short" || bucket(for: item.category) == .shorts
             let thumbnail: String
-            if let image = item.image, !image.isEmpty {
+            // Same treatment for the feed-supplied image: https only,
+            // or the derived YouTube thumbnail (built from the now-
+            // validated ID) takes over.
+            if let image = FeedLinkValidator.sanitizedHTTPSURLString(item.image) {
                 thumbnail = image
             } else {
                 thumbnail = "https://i.ytimg.com/vi/\(youtubeID)/hqdefault.jpg"
@@ -141,7 +148,9 @@ enum FeedMapping {
                 byline: byline,
                 label: resolvedLabel,
                 categories: categories(for: item.category),
-                videoID: (item.youtubeId?.isEmpty == false) ? item.youtubeId : nil,
+                // 3.1 (security item 1): validated like the video IDs
+                // above; an invalid ID simply means "no video".
+                videoID: FeedLinkValidator.sanitizedYouTubeID(item.youtubeId),
                 paragraphs: paragraphs,
                 feedBucket: bucket(for: item.category)
             )
@@ -162,13 +171,54 @@ final class ContentStore: ObservableObject {
     /// True once feed or cached-feed content is on screen (vs. bundled data).
     @Published private(set) var isUsingFeed = false
     /// When the live feed last loaded successfully (nil if it never has).
+    /// Persisted across launches since 3.1 so the stamp stays honest when
+    /// the app is opened offline.
     @Published private(set) var lastRefreshed: Date?
+    /// 3.1 offline support: true while the device reports no network
+    /// path. Drives the "Offline — showing saved stories" banner.
+    @Published private(set) var isOffline = false
+    /// 3.1 tweak 3: IDs of stories that arrived after this session's
+    /// first content load — the cards put a "New" dot on these.
+    @Published private(set) var newStoryIDs: Set<String> = []
+
+    /// The story IDs present at this session's first feed/cache load.
+    /// Everything applied later is diffed against this snapshot.
+    private var launchSnapshotIDs: Set<String>?
+
+    private let connectivity = ConnectivityMonitor()
+    private var connectivitySink: AnyCancellable?
+
+    private static let lastRefreshedKey = "lastFeedRefresh"
 
     init() {
         videos = VideoData.videos
         articles = ArticleData.articles
+        if let stamp = UserDefaults.standard.object(forKey: Self.lastRefreshedKey) as? Date {
+            lastRefreshed = stamp
+        }
+        // Mirror connectivity into isOffline; when a connection comes
+        // back, refresh right away so an app opened offline catches up
+        // without waiting for the periodic loop.
+        connectivitySink = connectivity.$isOnline
+            .removeDuplicates()
+            .sink { [weak self] online in
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    let wasOffline = self.isOffline
+                    self.isOffline = !online
+                    if online && wasOffline && self.autoRefreshStoriesEnabled {
+                        await self.refresh()
+                    }
+                }
+            }
         Task { await self.loadCache() }
         Task { await self.refreshOnLaunch() }
+    }
+
+    /// 3.1 tweak 3: true for stories that arrived after the app was
+    /// opened (they keep the dot until the next launch).
+    func isNewStory(_ id: String) -> Bool {
+        newStoryIDs.contains(id)
     }
 
     // MARK: Refresh
@@ -253,9 +303,11 @@ final class ContentStore: ObservableObject {
         }
         // Mirror the newest video/short too, so the Siri "play latest
         // video" intent can resolve it from shared data without fetching.
+        // (Validated ID, like everywhere else since 3.1.)
         if let newestVideo = items.first(where: {
-            ($0.type == "video" || $0.type == "short") && !($0.youtubeId ?? "").isEmpty
-        }), let youtubeID = newestVideo.youtubeId {
+            ($0.type == "video" || $0.type == "short")
+                && FeedLinkValidator.sanitizedYouTubeID($0.youtubeId) != nil
+        }), let youtubeID = FeedLinkValidator.sanitizedYouTubeID(newestVideo.youtubeId) {
             SharedData.saveLatestVideo(id: youtubeID, title: newestVideo.title)
         }
         let newVideos = FeedMapping.videos(from: items)
@@ -264,8 +316,21 @@ final class ContentStore: ObservableObject {
         if !newVideos.isEmpty { videos = newVideos }
         if !newArticles.isEmpty { articles = newArticles }
         isUsingFeed = true
+        // 3.1 tweak 3: the first load of the session is the baseline;
+        // anything that appears afterwards earns the "New" dot.
+        let allIDs = Set(videos.map(\.id)).union(articles.map(\.id))
+        if let snapshot = launchSnapshotIDs {
+            newStoryIDs = allIDs.subtracting(snapshot)
+        } else {
+            launchSnapshotIDs = allIDs
+        }
+        // 3.1 offline support: warm the on-disk image cache with the
+        // thumbnails of what's now on screen, so saved stories keep
+        // their pictures with no connection.
+        FeedImageCache.prefetch(urls: videos.compactMap(\.thumbnailImageURL))
         if saveToCache {
             lastRefreshed = Date()
+            UserDefaults.standard.set(lastRefreshed, forKey: Self.lastRefreshedKey)
             Self.writeCache(data)
         }
     }

@@ -43,8 +43,42 @@ struct YouTubePlayerView: UIViewRepresentable {
         """
     }
 
-    final class Coordinator {
+    final class Coordinator: NSObject, WKNavigationDelegate {
         var loadedVideoID: String?
+
+        // 3.1 (security item 5): the player WebView may navigate only
+        // within YouTube's own hosts. The embed shell itself loads from
+        // a string (about:blank), the iframe lives on
+        // youtube-nocookie.com, and in-player links resolve on
+        // youtube.com — anything else is refused in a subframe and
+        // handed to the system browser from the main frame, so a
+        // compromised embed can never walk the WebView somewhere
+        // arbitrary.
+        func webView(_ webView: WKWebView,
+                     decidePolicyFor navigationAction: WKNavigationAction,
+                     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+            guard let url = navigationAction.request.url else {
+                decisionHandler(.allow)
+                return
+            }
+            if url.scheme == "about" {
+                decisionHandler(.allow)
+                return
+            }
+            let host = url.host?.lowercased() ?? ""
+            let isYouTube = host == "youtube.com" || host.hasSuffix(".youtube.com")
+                || host == "youtube-nocookie.com" || host.hasSuffix(".youtube-nocookie.com")
+            if isYouTube {
+                decisionHandler(.allow)
+                return
+            }
+            if navigationAction.targetFrame?.isMainFrame == true {
+                #if os(iOS)
+                UIApplication.shared.open(url)
+                #endif
+            }
+            decisionHandler(.cancel)
+        }
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -58,6 +92,7 @@ struct YouTubePlayerView: UIViewRepresentable {
         webView.scrollView.isScrollEnabled = false
         webView.isOpaque = false
         webView.backgroundColor = .black
+        webView.navigationDelegate = context.coordinator
         context.coordinator.loadedVideoID = videoID
         webView.loadHTMLString(embedHTML, baseURL: Self.baseURL)
         return webView
@@ -196,6 +231,19 @@ struct VideoDetailView: View {
                     .accessibilityLabel("Share this video")
                     VideoBookmarkButton(video: video)
                 }
+                // 3.1: report a playback problem without leaving the
+                // video — the report opens on the "playback" category
+                // and carries the story's id (the article's when the
+                // story has one, the video's otherwise).
+                NavigationLink {
+                    ReportIssueView(storyID: matchingArticle?.id ?? video.id,
+                                    initialCategory: "playback")
+                } label: {
+                    Label(L("Report a playback issue"), systemImage: "exclamationmark.bubble")
+                        .font(.headline)
+                        .foregroundColor(Color.accentText)
+                }
+                .accessibilityLabel("Report a playback issue")
                 if !moreLikeThis.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
                         SectionHeaderView(title: L("More Like This"))

@@ -54,6 +54,32 @@ struct SupportView: View {
                     .tint(Color.accentText)
                 }
 
+                // 3.1: help entries — issue reports (new) and feedback —
+                // plus the merch tracking line, matching the storefront
+                // wording exactly (tweak 8, Andrew, Dec 2, 2026).
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionHeaderView(title: "Help", subtitle: "Reports and feedback go straight to the team")
+                    NavigationLink {
+                        ReportIssueView()
+                    } label: {
+                        Label("Report an Issue", systemImage: "exclamationmark.bubble")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .glassButton()
+                    .tint(Color.accentText)
+                    NavigationLink {
+                        FeedbackView()
+                    } label: {
+                        Label("Submit Feedback", systemImage: "text.bubble")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .glassButton()
+                    .tint(Color.accentText)
+                    Text("Shopping in the merch store? Every order includes tracking — when your order ships, we'll email you the tracking link.")
+                        .font(.caption)
+                        .foregroundColor(.secondaryText)
+                }
+
                 if let message = membership.message {
                     Text(message)
                         .font(.subheadline)
@@ -66,7 +92,7 @@ struct SupportView: View {
         }
         .background(BrandBackground())
         .navigationTitle("Support")
-        .navigationBarTitleDisplayMode(.inline)         
+        .navigationBarTitleDisplayMode(.inline)
         .hideAncestorNavigationBar()
         .task {
             if membership.product == nil {

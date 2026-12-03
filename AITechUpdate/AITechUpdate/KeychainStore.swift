@@ -24,7 +24,12 @@ enum KeychainStore {
         SecItemDelete(baseQuery as CFDictionary)
         var attributes = baseQuery
         attributes[kSecValueData as String] = data
-        attributes[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        // 3.1 (security item 2): ThisDeviceOnly — the session must not
+        // ride along in an encrypted backup restored onto a different
+        // device. Items saved by earlier builds keep their original
+        // accessibility until the next save rewrites them with this
+        // one; loading is unaffected either way.
+        attributes[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         SecItemAdd(attributes as CFDictionary, nil)
     }
 

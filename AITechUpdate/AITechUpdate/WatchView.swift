@@ -121,12 +121,10 @@ struct WatchView: View {
     @ViewBuilder
     private func resultsSection(_ videos: [Video]) -> some View {
         if videos.isEmpty {
-            ContentUnavailableView(
-                "No Videos Found",
-                systemImage: "video.slash",
-                description: Text("Try a different search or category.")
-            )
-            .foregroundColor(.secondaryText)
+            // 3.1 tweak 6: the branded empty state.
+            BrandEmptyStateView(
+                title: L("No Videos Found"),
+                message: L("Try a different search or category."))
         } else {
             LazyVGrid(columns: cardColumns(for: sizeClass), spacing: 12) {
                 ForEach(videos) { video in
@@ -168,21 +166,25 @@ struct CategoryChip: View {
 /// Horizontal card used in video lists: thumbnail, title, date, duration,
 /// and category labels, on the shared card surface.
 struct VideoCardView: View {
+    @EnvironmentObject private var store: ContentStore
+    @EnvironmentObject private var bookmarks: BookmarksStore
     let video: Video
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            AsyncImage(url: video.thumbnailImageURL) { image in
-                image.resizable().aspectRatio(contentMode: .fill)
-            } placeholder: {
-                ZStack {
-                    Color.brandNavyLight
-                    Image(systemName: "play.rectangle.fill")
-                        .foregroundColor(Color.brandLime.opacity(0.5))
+            // 3.1: thumbnails come through the offline image cache —
+            // a saved story keeps its picture with no connection, and
+            // a failed load shows the navy brand placeholder (tweaks
+            // 7 + 9). The "New" dot rides on the thumbnail (tweak 3).
+            ZStack(alignment: .topTrailing) {
+                CachedThumbnailView(url: video.thumbnailImageURL)
+                    .frame(width: 128, height: 72)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                if store.isNewStory(video.id) {
+                    NewStoryDot()
+                        .padding(6)
                 }
             }
-            .frame(width: 128, height: 72)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(video.title)
@@ -214,8 +216,15 @@ struct VideoCardView: View {
         .padding(12)
         .cardStyle()
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(video.accessibilitySummary)
+        .accessibilityLabel(video.accessibilitySummary + (store.isNewStory(video.id) ? ". New story" : ""))
+        // 3.1 tweak 4: bookmark joins Share in the long-press menu.
         .contextMenu {
+            Button {
+                bookmarks.toggleVideo(video.id)
+            } label: {
+                Label(L(bookmarks.isVideoSaved(video.id) ? "Remove Bookmark" : "Bookmark"),
+                      systemImage: bookmarks.isVideoSaved(video.id) ? "bookmark.fill" : "bookmark")
+            }
             ShareLink(item: video.watchURL, subject: Text(video.title),
                       message: Text("\(video.title) — via AI Tech Update")) {
                 Label(L("Share"), systemImage: "square.and.arrow.up")
@@ -227,21 +236,21 @@ struct VideoCardView: View {
 /// Vertical card for Shorts: a tall 9:16 thumbnail with the title
 /// underneath, sized for a horizontal rail.
 struct ShortCardView: View {
+    @EnvironmentObject private var store: ContentStore
+    @EnvironmentObject private var bookmarks: BookmarksStore
     let video: Video
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            AsyncImage(url: video.thumbnailImageURL) { image in
-                image.resizable().aspectRatio(contentMode: .fill)
-            } placeholder: {
-                ZStack {
-                    Color.brandNavyLight
-                    Image(systemName: "play.rectangle.fill")
-                        .foregroundColor(Color.brandLime.opacity(0.5))
+            ZStack(alignment: .topTrailing) {
+                CachedThumbnailView(url: video.thumbnailImageURL)
+                    .frame(width: 104, height: 185)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                if store.isNewStory(video.id) {
+                    NewStoryDot()
+                        .padding(6)
                 }
             }
-            .frame(width: 104, height: 185)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
             .accessibilityHidden(true)
             Text(video.title)
                 .font(.caption)
@@ -258,8 +267,14 @@ struct ShortCardView: View {
         .padding(8)
         .cardStyle()
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(video.accessibilitySummary)
+        .accessibilityLabel(video.accessibilitySummary + (store.isNewStory(video.id) ? ". New story" : ""))
         .contextMenu {
+            Button {
+                bookmarks.toggleVideo(video.id)
+            } label: {
+                Label(L(bookmarks.isVideoSaved(video.id) ? "Remove Bookmark" : "Bookmark"),
+                      systemImage: bookmarks.isVideoSaved(video.id) ? "bookmark.fill" : "bookmark")
+            }
             ShareLink(item: video.watchURL, subject: Text(video.title),
                       message: Text("\(video.title) — via AI Tech Update")) {
                 Label(L("Share"), systemImage: "square.and.arrow.up")

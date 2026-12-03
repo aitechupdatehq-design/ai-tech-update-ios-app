@@ -68,5 +68,7 @@
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Your location is used only when you tap Use My Location, to fill in your profile location.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID is used only to unlock the app when you turn on App Lock.</string>
 </dict>
 </plist>

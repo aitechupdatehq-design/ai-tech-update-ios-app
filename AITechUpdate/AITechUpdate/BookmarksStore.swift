@@ -23,7 +23,7 @@ final class BookmarksStore: ObservableObject {
     private static let articleKey = "bookmarkedArticleIDs"
 
     init() {
-    
+
         savedVideoIDs = Set(UserDefaults.standard.stringArray(forKey: Self.videoKey) ?? [])
         savedArticleIDs = Set(UserDefaults.standard.stringArray(forKey: Self.articleKey) ?? [])
     }
@@ -44,6 +44,8 @@ final class BookmarksStore: ObservableObject {
         }
         UserDefaults.standard.set(Array(savedVideoIDs), forKey: Self.videoKey)
         onToggle?()
+        // 3.1 tweak 5: a light tap confirms the save.
+        Haptics.lightTap()
     }
 
     func toggleArticle(_ id: String) {
@@ -54,24 +56,26 @@ final class BookmarksStore: ObservableObject {
         }
         UserDefaults.standard.set(Array(savedArticleIDs), forKey: Self.articleKey)
         onToggle?()
+        // 3.1 tweak 5: a light tap confirms the save.
+        Haptics.lightTap()
     }
 
     /// Unions remotely-saved items into the local sets (2.0 account
     /// sync). Merging only ever adds — a local save is never removed
     /// by a sync.
     func applyRemoteSaved(videoIDs: Set<String>, articleIDs: Set<String>) {
-                                                                           let mergedVideos = savedVideoIDs.union(videoIDs)
-                                                                           if mergedVideos != savedVideoIDs {
-                                                                               savedVideoIDs = mergedVideos
-                                                                                                                                                       UserDefaults.standard.set(Array(mergedVideos), forKey: Self.videoKey)
-                                                                           }
+        let mergedVideos = savedVideoIDs.union(videoIDs)
+        if mergedVideos != savedVideoIDs {
+            savedVideoIDs = mergedVideos
+            UserDefaults.standard.set(Array(mergedVideos), forKey: Self.videoKey)
+        }
         let mergedArticles = savedArticleIDs.union(articleIDs)
         if mergedArticles != savedArticleIDs {
             savedArticleIDs = mergedArticles
             UserDefaults.standard.set(Array(mergedArticles), forKey: Self.articleKey)
         }
     }
-        }
+}
 
 // MARK: - Bookmark buttons
 

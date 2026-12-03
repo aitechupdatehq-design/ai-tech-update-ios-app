@@ -143,6 +143,13 @@ struct FeedbackView: View {
     // MARK: Submission
 
     private func submit() async {
+        // 3.1 (security item 6): one feedback submission per 30
+        // seconds from this device — the client half of the abuse
+        // guards, shared with the issue-report form.
+        guard SubmissionCooldown.canSend("feedback") else {
+            submitError = L("You've just sent feedback — give it a few seconds before sending more.")
+            return
+        }
         isSubmitting = true
         submitError = nil
         defer { isSubmitting = false }
@@ -169,6 +176,7 @@ struct FeedbackView: View {
             request.httpBody = try JSONSerialization.data(withJSONObject: payload)
             let (data, response) = try await URLSession.shared.data(for: request)
             try SupabaseHTTP.ensureSuccess(response, data: data)
+            SubmissionCooldown.record("feedback")
             didSend = true
         } catch {
             // The typed text stays put — only the error is new.

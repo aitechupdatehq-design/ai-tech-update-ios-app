@@ -13,6 +13,33 @@ struct ReadView: View {
     @State private var query = ""
     @State private var selected: Category?
     @State private var savedOnly = false
+    // 3.1 tweak 2: filter by the honesty label, alongside the category.
+    @State private var labelFilter: HonestyFilter = .all
+
+    /// The label chips (tweak 2). Matching is by containment so the
+    /// combined "Confirmed & Reported" label appears under both the
+    /// Confirmed and the Reported chip — it is genuinely both.
+    private enum HonestyFilter: String, CaseIterable {
+        case all, confirmed, reported, rumour
+
+        var title: String {
+            switch self {
+            case .all: return "All"
+            case .confirmed: return "Confirmed"
+            case .reported: return "Reported"
+            case .rumour: return "Rumour"
+            }
+        }
+
+        func matches(_ article: Article) -> Bool {
+            switch self {
+            case .all: return true
+            case .confirmed: return article.label.contains("Confirmed")
+            case .reported: return article.label.contains("Reported")
+            case .rumour: return article.label == "Rumour"
+            }
+        }
+    }
 
     private var filtered: [Article] {
         store.articles.filter { article in
@@ -21,7 +48,8 @@ struct ReadView: View {
                 || article.paragraphs.contains { $0.localizedCaseInsensitiveContains(query) }
             let matchesCategory = selected.map { article.categories.contains($0) } ?? true
             let matchesSaved = !savedOnly || bookmarks.isArticleSaved(article.id)
-            return matchesQuery && matchesCategory && matchesSaved
+            let matchesLabel = labelFilter.matches(article)
+            return matchesQuery && matchesCategory && matchesSaved && matchesLabel
         }
     }
 
@@ -45,13 +73,22 @@ struct ReadView: View {
                         }
                         .padding(.vertical, 2)
                     }
+                    // 3.1 tweak 2: the honesty-label chips.
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(HonestyFilter.allCases, id: \.self) { filter in
+                                CategoryChip(title: L(filter.title), isSelected: labelFilter == filter) {
+                                    labelFilter = filter
+                                }
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
                     if filtered.isEmpty {
-                        ContentUnavailableView(
-                            "No Articles Found",
-                            systemImage: "doc.text.magnifyingglass",
-                            description: Text("Try a different search or category.")
-                        )
-                        .foregroundColor(.secondaryText)
+                        // 3.1 tweak 6: the branded empty state.
+                        BrandEmptyStateView(
+                            title: L("No Articles Found"),
+                            message: L("Try a different search or category."))
                     } else {
                         LazyVGrid(columns: cardColumns(for: sizeClass), spacing: 12) {
                             ForEach(filtered) { article in
@@ -66,6 +103,7 @@ struct ReadView: View {
                 .padding()
                 .animation(.easeInOut(duration: 0.25), value: selected)
                 .animation(.easeInOut(duration: 0.25), value: savedOnly)
+                .animation(.easeInOut(duration: 0.25), value: labelFilter)
             }
             .background(BrandBackground())
             .refreshable { await store.refresh() }
@@ -84,12 +122,19 @@ struct ReadView: View {
 // MARK: - Article card (shared with Home)
 
 struct ArticleCardView: View {
+    @EnvironmentObject private var store: ContentStore
+    @EnvironmentObject private var bookmarks: BookmarksStore
     let article: Article
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 LabelBadgeView(label: article.label)
+                // 3.1 tweak 3: the "New" dot for stories that arrived
+                // after the app was opened.
+                if store.isNewStory(article.id) {
+                    NewStoryDot()
+                }
                 if !article.byline.isEmpty {
                     Text(article.byline)
                         .font(.caption)
@@ -115,8 +160,21 @@ struct ArticleCardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardStyle()
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(article.title). Label: \(article.label). \(article.byline)")
+        .accessibilityLabel("\(article.title). Label: \(article.label). \(article.byline)\(store.isNewStory(article.id) ? ". New story" : "")")
+        // 3.1 tweak 4: the long-press menu now covers the whole story
+        // — bookmark and (when there is one) the video — not just Share.
         .contextMenu {
+            Button {
+                bookmarks.toggleArticle(article.id)
+            } label: {
+                Label(L(bookmarks.isArticleSaved(article.id) ? "Remove Bookmark" : "Bookmark"),
+                      systemImage: bookmarks.isArticleSaved(article.id) ? "bookmark.fill" : "bookmark")
+            }
+            if let videoURL = article.videoURL {
+                Link(destination: videoURL) {
+                    Label(L("Watch on YouTube"), systemImage: "play.rectangle.fill")
+                }
+            }
             ShareLink(item: article.videoURL ?? Channel.websiteURL, subject: Text(article.title),
                 message: Text("\(article.title) — via AI Tech Update")) {
                 Label(L("Share"), systemImage: "square.and.arrow.up")
@@ -177,6 +235,17 @@ struct ArticleReaderView: View {
                 }
                 .accessibilityLabel("Share this story")
                 ArticleBookmarkButton(article: article)
+                // 3.1: report an issue with this story — the report
+                // carries the story's id, and opens on the "content"
+                // category.
+                NavigationLink {
+                    ReportIssueView(storyID: article.id, initialCategory: "content")
+                } label: {
+                    Label(L("Report an issue with this story"), systemImage: "exclamationmark.bubble")
+                        .font(.headline)
+                        .foregroundColor(Color.accentText)
+                }
+                .accessibilityLabel("Report an issue with this story")
             }
             .padding()
             .frame(maxWidth: 780, alignment: .leading)

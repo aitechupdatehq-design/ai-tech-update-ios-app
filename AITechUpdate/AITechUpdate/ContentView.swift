@@ -11,6 +11,10 @@ struct ContentView: View {
     @StateObject private var membership = MembershipStore()
     @StateObject private var bookmarks = BookmarksStore()
     @StateObject private var auth = AuthStore()
+    // 3.1: remote feature flags (phased rollouts) and the optional app
+    // lock live at the root alongside the other stores.
+    @StateObject private var flags = FeatureFlags()
+    @StateObject private var appLock = AppLockManager()
     @AppStorage("hasCompletedSetup") private var hasCompletedSetup = false
     @AppStorage("darkModeEnabled") private var darkModeEnabled = true
     @AppStorage("textSize") private var textSize = "system"
@@ -22,6 +26,10 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var selectedTab = 0
     @State private var showSplash = true
+    /// Mirrors scenePhase for the privacy shield: the shield must be up
+    /// in the same render pass that leaves .active, or the app
+    /// switcher snapshot can catch content (see AppLock.swift).
+    @State private var sceneIsActive = true
 
     /// Tab indices, in TabView order.
     private enum Tab {
@@ -47,6 +55,13 @@ struct ContentView: View {
         case "xlarge": return .xLarge
         default: return nil
         }
+    }
+
+    /// The privacy shield shows while the app is locked, and — with the
+    /// lock on — whenever the scene isn't active, so the switcher never
+    /// displays content.
+    private var showPrivacyShield: Bool {
+        appLock.isLocked || (appLock.isEnabled && !sceneIsActive)
     }
 
     var body: some View {
@@ -105,11 +120,25 @@ struct ContentView: View {
             .environmentObject(membership)
             .environmentObject(bookmarks)
             .environmentObject(auth)
+            .environmentObject(flags)
 
             if !hasCompletedSetup && !showSplash && !isScreenshotRun {
                 OnboardingView()
                     .transition(.opacity)
                     .zIndex(1)
+            }
+
+            // 3.1 offline support: while the device has no connection,
+            // a small note says the stories on screen are the saved
+            // ones. Under the splash, over everything else.
+            if store.isOffline {
+                VStack {
+                    OfflineBannerView()
+                        .padding(.top, 8)
+                    Spacer()
+                }
+                .transition(.opacity)
+                .zIndex(1.5)
             }
 
             if showSplash && !isScreenshotRun {
@@ -120,6 +149,16 @@ struct ContentView: View {
                 }
                 .transition(.opacity)
                 .zIndex(2)
+            }
+
+            // 3.1 app lock: the navy shield sits above everything —
+            // while locked it IS the app; in the switcher it is what
+            // the snapshot shows.
+            if showPrivacyShield {
+                PrivacyShieldView(isLocked: appLock.isLocked) {
+                    Task { await appLock.authenticate() }
+                }
+                .zIndex(4)
             }
         }
         .preferredColorScheme(darkModeEnabled ? .dark : .light)
@@ -132,6 +171,14 @@ struct ContentView: View {
             store.startAutoRefreshLoop()
             auth.attach(bookmarks: bookmarks)
             Task { await auth.restoreSession() }
+            // 3.1: first flags fetch of the session (defaults and the
+            // UserDefaults cache are already in place, so nothing waits
+            // on this).
+            Task { await flags.refresh() }
+        }
+        // 3.1 tweak 5: a light tap as the tab changes.
+        .onChange(of: selectedTab) { _, _ in
+            Haptics.lightTap()
         }
         .onChange(of: scenePhase) { _, phase in
             // A Siri intent leaves its pending action in the App Group
@@ -143,12 +190,25 @@ struct ContentView: View {
             // only ever runs while the app is in use. Cold launch is
             // not double-refreshed: this handler doesn't fire for the
             // initial active phase, and the launch refresh covers it.
+            sceneIsActive = (phase == .active)
             if phase == .active {
                 consumePendingAction()
                 Task { await store.refreshOnForeground() }
                 store.startAutoRefreshLoop()
+                // 3.1: flags re-read on every foreground return, so a
+                // rollout change lands without a relaunch; the app
+                // lock checks its background clock and, if it locked,
+                // prompts right away.
+                Task { await flags.refresh() }
+                appLock.noteForeground()
+                if appLock.isLocked {
+                    Task { await appLock.authenticate() }
+                }
             } else {
                 store.stopAutoRefreshLoop()
+                if phase == .background {
+                    appLock.noteBackground()
+                }
             }
         }
     }
@@ -319,4 +379,3 @@ struct MoreView: View {
         return "\(version) (\(build))"
     }
 }
-
