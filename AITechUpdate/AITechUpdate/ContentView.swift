@@ -1,6 +1,8 @@
 import SwiftUI
+import UIKit
 
-/// App shell: six tabs — Home, Watch, Read, Search, About, Settings — over
+/// App shell: five tabs — Home, Watch, Read, Search and a More tab that
+/// carries About, Settings and the support entries — over
 /// one shared ContentStore (bundled data, upgraded to the shared feed when
 /// available). Launch flow: a brief branded splash, then the setup
 /// walkthrough on first launch only, then the tabs.
@@ -27,8 +29,7 @@ struct ContentView: View {
         static let watch = 1
         static let read = 2
         static let search = 3
-        static let about = 4
-        static let settings = 5
+        static let more = 4
     }
 
     /// True only when the screenshot UI tests launch the app (they set
@@ -87,24 +88,15 @@ struct ContentView: View {
                         }
                     }
                     .tag(Tab.search)
-                ChannelView()
+                MoreView()
                     .tabItem {
                         Label {
-                            Text(L("About"))
+                            Text(L("More"))
                         } icon: {
-                            Image(systemName: "info.circle")
+                            Image(systemName: "ellipsis.circle.fill")
                         }
                     }
-                    .tag(Tab.about)
-                SettingsView()
-                    .tabItem {
-                        Label {
-                            Text(L("Settings"))
-                        } icon: {
-                            Image(systemName: "gearshape.fill")
-                        }
-                    }
-                    .tag(Tab.settings)
+                    .tag(Tab.more)
             }
             .tint(Color.accentText)
             .glassTabBar()
@@ -182,4 +174,121 @@ struct ContentView: View {
             selectedTab = Tab.home
         }
     }
+
 }
+
+// MARK: - More tab
+
+/// The More tab. The app has six destinations but the iPhone tab bar
+/// only fits five slots, so About and Settings used to fall into the
+/// system's plain white More list — two rows and nothing else. This
+/// screen is the app's own More list: About and Settings up top, then
+/// the App Icon picker, the support entries (donations, feedback,
+/// membership) and the app info, all in the app's own styling.
+struct MoreView: View {
+    @EnvironmentObject private var membership: MembershipStore
+
+    @State private var currentIconName: String? = UIApplication.shared.alternateIconName
+
+    /// Same alternate-icon call the Settings picker makes; kept in step
+    /// with the icon the system is actually using via the completion
+    /// handler and .onAppear below.
+    private func selectAppIcon(_ choice: AppIconChoice) {
+        guard UIApplication.shared.supportsAlternateIcons else { return }
+        UIApplication.shared.setAlternateIconName(choice.iconName) { _ in
+            DispatchQueue.main.async {
+                currentIconName = UIApplication.shared.alternateIconName
+            }
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    NavigationLink {
+                        ChannelView()
+                    } label: {
+                        Label(L("About"), systemImage: "info.circle")
+                            .foregroundColor(.primaryText)
+                    }
+                    NavigationLink {
+                        SettingsView()
+                    } label: {
+                        Label(L("Settings"), systemImage: "gearshape.fill")
+                            .foregroundColor(.primaryText)
+                    }
+                    NavigationLink {
+                        AppIconPickerView(currentIconName: currentIconName) { selectAppIcon($0) }
+                    } label: {
+                        HStack {
+                            Label(L("App Icon"), systemImage: "app.badge")
+                                .foregroundColor(.primaryText)
+                            Spacer()
+                            Text(L(appIconChoices.first { $0.iconName == currentIconName }?.title ?? "Default"))
+                                .foregroundColor(.secondaryText)
+                        }
+                    }
+                }
+                .listRowBackground(Color.rowBackground)
+
+                Section {
+                    NavigationLink {
+                        SupportView()
+                    } label: {
+                        Label(L("Support the channel"), systemImage: "heart.fill")
+                            .foregroundColor(.primaryText)
+                    }
+                    NavigationLink {
+                        FeedbackView()
+                    } label: {
+                        Label(L("Submit Feedback"), systemImage: "text.bubble")
+                            .foregroundColor(.primaryText)
+                    }
+                    LabeledContent {
+                        Text(L(membership.isSupporter ? "Supporter — thank you" : "Not subscribed"))
+                    } label: {
+                        Text(L("Membership"))
+                    }
+                    .foregroundColor(.primaryText)
+                } header: {
+                    Text(L("Support"))
+                }
+                .listRowBackground(Color.rowBackground)
+
+                Section {
+                    LabeledContent {
+                        Text(versionText)
+                    } label: {
+                        Text(L("Version"))
+                    }
+                    .foregroundColor(.primaryText)
+                    LabeledContent {
+                        Text(Channel.handle)
+                    } label: {
+                        Text(L("Channel"))
+                    }
+                    .foregroundColor(.primaryText)
+                } header: {
+                    Text(L("About"))
+                }
+                .listRowBackground(Color.rowBackground)
+            }
+            .scrollContentBackground(.hidden)
+            .background(BrandBackground())
+            .tint(Color.accentText)
+            .navigationTitle(L("More"))
+            .onAppear {
+                currentIconName = UIApplication.shared.alternateIconName
+            }
+        }
+    }
+
+    private var versionText: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "1.0"
+        let build = info?["CFBundleVersion"] as? String ?? "—"
+        return "\(version) (\(build))"
+    }
+}
+
