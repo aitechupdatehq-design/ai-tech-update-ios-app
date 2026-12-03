@@ -398,16 +398,18 @@ struct GlassButtonStyle: ViewModifier {
     }
 }
 
-/// Lets the tab bar minimise away as you scroll down (iOS 26+ Liquid Glass
-/// behaviour); a no-op before that. The tab bar itself turns to glass
-/// automatically on iOS 26 when built with the current SDK.
+/// The tab bar stays put. It used to minimise away on scroll down
+/// (iOS 26+ Liquid Glass behaviour), but on-device it could stay
+/// minimised even after scrolling back to the top, stranding the
+/// navigation — so the behaviour is pinned off. The tab bar itself
+/// still turns to glass automatically on iOS 26.
 struct GlassTabBarStyle: ViewModifier {
     func body(content: Content) -> some View {
         #if targetEnvironment(macCatalyst)
         content
         #else
         if #available(iOS 26.0, *) {
-            content.tabBarMinimizeBehavior(.onScrollDown)
+            content.tabBarMinimizeBehavior(.never)
         } else {
             content
         }
