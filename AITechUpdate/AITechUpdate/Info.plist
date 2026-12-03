@@ -35,10 +35,6 @@
 		<dict>
 			<key>AppIcon-Festive</key>
 			<dict>
-				<key>CFBundleIconFiles</key>
-				<array>
-					<string>AppIcon-Festive</string>
-				</array>
 				<key>CFBundleIconName</key>
 				<string>AppIcon-Festive</string>
 			</dict>
