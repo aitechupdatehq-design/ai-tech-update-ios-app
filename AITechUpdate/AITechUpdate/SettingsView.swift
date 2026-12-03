@@ -23,6 +23,8 @@ struct SettingsView: View {
     @AppStorage("storyAlertsEnabled") private var storyAlertsEnabled = false
 
     @State private var currentIconName: String? = UIApplication.shared.alternateIconName
+    @State private var showClearCacheConfirm = false
+    @State private var cacheCleared = false
 
     /// Applies the chosen app icon through UIKit's alternate-icon API.
     /// The set call is asynchronous, so its completion handler reconciles
@@ -193,14 +195,52 @@ struct SettingsView: View {
                     Text(L("More"))
                 }
                 .listRowBackground(Color.rowBackground)
+
+                Section {
+                    Button {
+                        showClearCacheConfirm = true
+                    } label: {
+                        Label(L(cacheCleared ? "Cache cleared" : "Clear Cache"), systemImage: cacheCleared ? "checkmark.circle" : "trash")
+                            .foregroundColor(.primaryText)
+                    }
+                } header: {
+                    Text(L("Data"))
+                }
+                .listRowBackground(Color.rowBackground)
             }
             .scrollContentBackground(.hidden)
             .background(BrandBackground())
             .tint(Color.accentText)
             .navigationTitle(L("Settings"))
+            .confirmationDialog(L("Clear the app's cache?"), isPresented: $showClearCacheConfirm, titleVisibility: .visible) {
+                Button(L("Clear Cache"), role: .destructive) { clearCache() }
+                Button(L("Cancel"), role: .cancel) {}
+            } message: {
+                Text(L("This removes downloaded feed data and temporary files. The app will fetch fresh copies. Your account, bookmarks and settings are not touched."))
+            }
             .onAppear {
                 currentIconName = UIApplication.shared.alternateIconName
             }
+    }
+
+    /// Clears the app's own caches (URL cache, Caches folder, tmp) and
+    /// re-applies the current app icon so the Home Screen re-renders it.
+    private func clearCache() {
+        URLCache.shared.removeAllCachedResponses()
+        let fm = FileManager.default
+        var dirs: [URL] = []
+        if let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask).first { dirs.append(caches) }
+        dirs.append(fm.temporaryDirectory)
+        for dir in dirs {
+            if let items = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) {
+                for item in items { try? fm.removeItem(at: item) }
+            }
+        }
+        if UIApplication.shared.supportsAlternateIcons {
+            UIApplication.shared.setAlternateIconName(currentIconName) { _ in }
+        }
+        cacheCleared = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { cacheCleared = false }
     }
 
     private var versionText: String {
@@ -323,7 +363,7 @@ struct AppIconChoice: Identifiable {
 /// the three AI profile characters.
 let appIconChoices: [AppIconChoice] = [
     AppIconChoice(id: "default", title: "Default", iconName: nil, preview: "IconPreviewDefault"),
-    AppIconChoice(id: "festive", title: "Festive", iconName: "AppIcon-Festive", preview: "IconPreviewFestive"),
+    AppIconChoice(id: "festive", title: "Festive", iconName: "AppIcon-Christmas", preview: "IconPreviewFestive"),
     AppIconChoice(id: "avatar1", title: "AI Character 1", iconName: "AppIcon-Avatar1", preview: "AvatarAI1"),
     AppIconChoice(id: "avatar2", title: "AI Character 2", iconName: "AppIcon-Avatar2", preview: "AvatarAI2"),
     AppIconChoice(id: "avatar3", title: "AI Character 3", iconName: "AppIcon-Avatar3", preview: "AvatarAI3"),
