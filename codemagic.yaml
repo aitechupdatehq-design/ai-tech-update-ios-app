@@ -65,6 +65,7 @@ workflows:
           xcrun simctl install "$WDEVICE_ID" "$WAPP_PATH"
           xcrun simctl launch "$WDEVICE_ID" com.aitechupdate.app.watchkitapp
           sleep 6
+          xcrun simctl io "$WDEVICE_ID" screenshot watch-shot.png
           xcrun simctl io "$WDEVICE_ID" recordVideo --codec=h264 watch-recording.mp4 &
           WREC_PID=$!
           sleep 18
@@ -91,6 +92,9 @@ workflows:
           xcrun simctl install "$DEVICE_ID" "$APP_PATH"
           xcrun simctl launch "$DEVICE_ID" com.aitechupdate.app.vision
           sleep 8
+          xcrun simctl launch "$DEVICE_ID" com.aitechupdate.app.vision
+          sleep 4
+          xcrun simctl io "$DEVICE_ID" screenshot vision-shot.png
           xcrun simctl io "$DEVICE_ID" recordVideo --codec=h264 vision-recording.mp4 &
           REC_PID=$!
           sleep 22
@@ -100,3 +104,5 @@ workflows:
     artifacts:
       - vision-recording.mp4
       - watch-recording.mp4
+      - vision-shot.png
+      - watch-shot.png
