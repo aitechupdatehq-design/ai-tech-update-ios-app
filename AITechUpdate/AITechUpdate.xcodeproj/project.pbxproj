@@ -44,6 +44,8 @@
 		B59120F84574469AB8CF9F2A /* SharedData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9632A134AD084F84965CE8FE /* SharedData.swift */; };
 		CCB3F077B869419E99681976 /* AITechUpdateWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 010A166201224423BA195FE1 /* AITechUpdateWidget.swift */; };
 		7F858D3E0D4847DC96555D5F /* AITechUpdateWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 5C22131837654C3EA6AF2330 /* AITechUpdateWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B10000000000000000000005 /* WatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004 /* WatchApp.swift */; };
+		B20000000000000000000005 /* VisionApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000004 /* VisionApp.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -103,6 +105,10 @@
 		39912F6BB14948A2BAB96008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A164297CDCB64238BB88FD89 /* AITechUpdateWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AITechUpdateWidget.entitlements; sourceTree = "<group>"; };
 		5C22131837654C3EA6AF2330 /* AITechUpdateWidget.appex */ = {isa = PBXFileReference; explicitFileType = wrapper.app-extension; includeInIndex = 0; path = AITechUpdateWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000004 /* WatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchApp.swift; sourceTree = "<group>"; };
+		B10000000000000000000002 /* AITechUpdateWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AITechUpdateWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B20000000000000000000004 /* VisionApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionApp.swift; sourceTree = "<group>"; };
+		B20000000000000000000002 /* AITechUpdateVision.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AITechUpdateVision.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -122,6 +128,20 @@
 		};
 
 		440A19B3F7E54676A28343D6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10000000000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B20000000000000000000007 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -203,6 +223,8 @@
 				287DEA5821214BDEA472D45F /* AITechUpdate.entitlements */,
 				D15EA5E00000000000000005 /* AITechUpdateUITests */,
 				F6B2577C4EA84617A20A3315 /* AITechUpdateWidget */,
+				B10000000000000000000003 /* AITechUpdateWatch */,
+				B20000000000000000000003 /* AITechUpdateVision */,
 				2F3A6B1E78F896718625FF06 /* Products */,
 			);
 			name = AITechUpdate;
@@ -215,6 +237,8 @@
 				2029A639DD8022543C17416B /* AITechUpdate.app */,
 				D15EA5E00000000000000004 /* AITechUpdateUITests.xctest */,
 				5C22131837654C3EA6AF2330 /* AITechUpdateWidget.appex */,
+				B10000000000000000000002 /* AITechUpdateWatch.app */,
+				B20000000000000000000002 /* AITechUpdateVision.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -236,6 +260,22 @@
 				A164297CDCB64238BB88FD89 /* AITechUpdateWidget.entitlements */,
 			);
 			path = "../AITechUpdateWidget";
+			sourceTree = "<group>";
+		};
+		B10000000000000000000003 /* AITechUpdateWatch */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000004 /* WatchApp.swift */,
+			);
+			path = "../AITechUpdateWatch";
+			sourceTree = "<group>";
+		};
+		B20000000000000000000003 /* AITechUpdateVision */ = {
+			isa = PBXGroup;
+			children = (
+				B20000000000000000000004 /* VisionApp.swift */,
+			);
+			path = "../AITechUpdateVision";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -296,6 +336,40 @@
 			productReference = 5C22131837654C3EA6AF2330 /* AITechUpdateWidget.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		B10000000000000000000001 /* AITechUpdateWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1000000000000000000000B /* Build configuration list for PBXNativeTarget "AITechUpdateWatch" */;
+			buildPhases = (
+				B10000000000000000000006 /* Sources */,
+				B10000000000000000000007 /* Frameworks */,
+				B10000000000000000000008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AITechUpdateWatch;
+			productName = AITechUpdateWatch;
+			productReference = B10000000000000000000002 /* AITechUpdateWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B20000000000000000000001 /* AITechUpdateVision */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B2000000000000000000000B /* Build configuration list for PBXNativeTarget "AITechUpdateVision" */;
+			buildPhases = (
+				B20000000000000000000006 /* Sources */,
+				B20000000000000000000007 /* Frameworks */,
+				B20000000000000000000008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AITechUpdateVision;
+			productName = AITechUpdateVision;
+			productReference = B20000000000000000000002 /* AITechUpdateVision.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -313,6 +387,12 @@
 						TestTargetID = 16296706F4E8AD54D17A77BA;
 					};
 					0860608ED7A748088985362B = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					B10000000000000000000001 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					B20000000000000000000001 = {
 						CreatedOnToolsVersion = 15.0;
 					};
 				};
@@ -333,6 +413,8 @@
 				16296706F4E8AD54D17A77BA /* AITechUpdate */,
 				D15EA5E00000000000000001 /* AITechUpdateUITests */,
 				0860608ED7A748088985362B /* AITechUpdateWidget */,
+				B10000000000000000000001 /* AITechUpdateWatch */,
+				B20000000000000000000001 /* AITechUpdateVision */,
 			);
 		};
 /* End PBXProject section */
@@ -356,6 +438,20 @@
 		};
 
 		1F74F202FFAD4C14A541F897 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10000000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B20000000000000000000008 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -418,6 +514,22 @@
 			files = (
 				CCB3F077B869419E99681976 /* AITechUpdateWidget.swift in Sources */,
 				B59120F84574469AB8CF9F2A /* SharedData.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10000000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000005 /* WatchApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B20000000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B20000000000000000000005 /* VisionApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -583,6 +695,66 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			}; name = Release; };
+		B10000000000000000000009 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_WKApplication = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			}; name = Debug; };
+		B1000000000000000000000A /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_WKApplication = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			}; name = Release; };
+		B20000000000000000000009 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app.vision;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = xros;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "xros xrsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 7;
+				XROS_DEPLOYMENT_TARGET = 2.0;
+			}; name = Debug; };
+		B2000000000000000000000A /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app.vision;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = xros;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "xros xrsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 7;
+				XROS_DEPLOYMENT_TARGET = 2.0;
+			}; name = Release; };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -619,6 +791,24 @@
 			buildConfigurations = (
 				A6BA851F155F49DF839BC48C /* Debug */,
 				5F010F1E1E344A5083BC5A6A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B1000000000000000000000B /* Build configuration list for PBXNativeTarget "AITechUpdateWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B10000000000000000000009 /* Debug */,
+				B1000000000000000000000A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B2000000000000000000000B /* Build configuration list for PBXNativeTarget "AITechUpdateVision" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B20000000000000000000009 /* Debug */,
+				B2000000000000000000000A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
