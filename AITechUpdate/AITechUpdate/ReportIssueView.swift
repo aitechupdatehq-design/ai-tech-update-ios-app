@@ -156,7 +156,7 @@ struct ReportIssueView: View {
         do {
             var request = SupabaseHTTP.request(
                 url: SupabaseConfig.restURL.appendingPathComponent("issue_reports"),
-                method: "POST", accessToken: auth.session?.accessToken)
+                method: "POST", accessToken: await auth.freshAccessToken())
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.setValue("return=minimal", forHTTPHeaderField: "Prefer")
             var payload: [String: Any] = [

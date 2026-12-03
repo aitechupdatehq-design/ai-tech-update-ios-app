@@ -33,6 +33,36 @@ final class AppLockManager: ObservableObject {
         UserDefaults.standard.bool(forKey: Self.enabledKey)
     }
 
+    /// Cold launch: a fresh process has shown no content yet, so with
+    /// the lock on it starts locked — without this, force-quitting
+    /// and reopening the app (or restarting the phone) walked
+    /// straight past the lock, and only a long background stay ever
+    /// engaged it. Called once from ContentView's onAppear, followed
+    /// by authenticate() when it locked.
+    func lockOnLaunch() {
+        guard isEnabled else { return }
+        isLocked = true
+    }
+
+    /// Proves the user can get back in BEFORE the lock is armed:
+    /// runs one device-owner authentication (Face ID / Touch ID with
+    /// the passcode as fallback) and reports whether it succeeded.
+    /// The Settings toggle calls this when switched on and only keeps
+    /// the setting on when it returns true — a failed or cancelled
+    /// prompt leaves the lock off, so nobody can arm a lock they
+    /// can't open. Static: the toggle lives in Settings, which has no
+    /// access to ContentView's manager instance.
+    static func verifyUnlockCapability() async -> Bool {
+        let context = LAContext()
+        do {
+            return try await context.evaluatePolicy(
+                .deviceOwnerAuthentication,
+                localizedReason: L("Confirm it's you to turn on the app lock"))
+        } catch {
+            return false
+        }
+    }
+
     /// Called as the app leaves the foreground for the background.
     /// (.inactive alone — a Control Centre peek, an incoming-call
     /// banner — deliberately does not start the clock.)

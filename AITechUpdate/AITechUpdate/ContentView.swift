@@ -164,6 +164,13 @@ struct ContentView: View {
         .preferredColorScheme(darkModeEnabled ? .dark : .light)
         .onAppear {
             consumePendingAction()
+            // 3.1 app lock: a cold launch starts locked when the
+            // lock is on — prompt right away so the shield doesn't
+            // sit waiting for a tap.
+            appLock.lockOnLaunch()
+            if appLock.isLocked {
+                Task { await appLock.authenticate() }
+            }
             // The scene starts active without an onChange firing, so
             // start the periodic auto-refresh loop here too (the store
             // method cancels any loop already running, so this is safe

@@ -46,6 +46,25 @@ struct SettingsView: View {
         }
     }
 
+    /// Switching the app lock on must prove the user can unlock
+    /// again before the setting sticks: the toggle asks for Face ID /
+    /// Touch ID / passcode right away, and a failed or cancelled
+    /// prompt leaves the setting off (see AppLockManager).
+    private var appLockBinding: Binding<Bool> {
+        Binding(
+            get: { appLockEnabled },
+            set: { newValue in
+                if newValue {
+                    Task {
+                        appLockEnabled = await AppLockManager.verifyUnlockCapability()
+                    }
+                } else {
+                    appLockEnabled = false
+                }
+            }
+        )
+    }
+
     /// Turning alerts on is also the moment to ask for notification
     /// permission — the only honest time to ask.
     private var alertsBinding: Binding<Bool> {
@@ -107,7 +126,7 @@ struct SettingsView: View {
 
                 // 3.1 (security item 4): the optional app lock.
                 Section {
-                    Toggle(L("App lock"), isOn: $appLockEnabled)
+                    Toggle(L("App lock"), isOn: appLockBinding)
                         .foregroundColor(.primaryText)
                     Text(L("When on, the app asks for Face ID or Touch ID after a minute in the background, and hides its content in the app switcher."))
                         .font(.caption)

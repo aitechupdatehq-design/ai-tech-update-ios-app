@@ -49,13 +49,20 @@ enum NotificationsManager {
     private static func handleAppRefresh(task: BGAppRefreshTask) {
         // Chain the next refresh first, so the cadence survives this run.
         scheduleBackgroundRefresh()
+        // The task's completion must be signalled exactly once, but
+        // two paths race to do it: the work finishing, and the system
+        // expiring the task (which cancels the work — and a cancelled
+        // URLSession call returns through `try?` as nil, so the work
+        // path still runs afterwards). Both funnel through a
+        // one-shot guard so setTaskCompleted can never fire twice.
+        let completion = OneShotTaskCompletion(task: task)
         let work = Task {
             await checkForNewStories()
-            task.setTaskCompleted(success: true)
+            completion.finish(success: true)
         }
         task.expirationHandler = {
             work.cancel()
-            task.setTaskCompleted(success: false)
+            completion.finish(success: false)
         }
     }
 
@@ -108,5 +115,28 @@ enum NotificationsManager {
             trigger: nil // Deliver immediately.
         )
         UNUserNotificationCenter.current().add(request)
+    }
+}
+
+/// One-shot completion guard for a BGAppRefreshTask: whichever of
+/// the work / expiration paths arrives first signals completion;
+/// the other is dropped. Thread-safe — the expiration handler can
+/// fire on a different thread than the work task.
+private final class OneShotTaskCompletion: @unchecked Sendable {
+    private let task: BGAppRefreshTask
+    private let lock = NSLock()
+    private var finished = false
+
+    init(task: BGAppRefreshTask) {
+        self.task = task
+    }
+
+    func finish(success: Bool) {
+        lock.lock()
+        let shouldSignal = !finished
+        finished = true
+        lock.unlock()
+        guard shouldSignal else { return }
+        task.setTaskCompleted(success: success)
     }
 }

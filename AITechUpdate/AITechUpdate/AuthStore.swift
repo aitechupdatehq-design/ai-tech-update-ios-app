@@ -464,6 +464,11 @@ final class AuthStore: ObservableObject {
     }
 
     /// A currently-valid access token, refreshing first if needed.
+    /// Returns nil when there is no session or the refresh failed:
+    /// handing callers the expired token instead would guarantee a
+    /// 401 from the server and make their failure silent, while nil
+    /// is a state every caller already handles by simply doing
+    /// nothing (the next launch's restore settles the session).
     private func validToken() async -> String? {
         guard let current = session else { return nil }
         if !current.needsRefresh { return current.accessToken }
@@ -471,7 +476,18 @@ final class AuthStore: ObservableObject {
             session = refreshed
             return refreshed.accessToken
         }
-        return current.accessToken
+        return nil
+    }
+
+    /// The token the standalone form views (Feedback, Report an Issue)
+    /// should send: refreshed when stale, nil when signed out — they
+    /// must not read `session.accessToken` directly, because an
+    /// expired JWT is rejected by PostgREST outright (401) instead of
+    /// falling back to the anonymous role their insert policies allow,
+    /// so a signed-in user with an aged token could not submit at all
+    /// while a signed-out user could.
+    func freshAccessToken() async -> String? {
+        await validToken()
     }
 
     // MARK: Profile
@@ -577,7 +593,28 @@ final class AuthStore: ObservableObject {
     /// signing in on a new device keeps everything from both sides.
     /// Only the types the app owns ('video', 'article') are managed —
     /// rows of other types (saved on the website) are left untouched.
+    ///
+    /// Re-entrancy control: every bookmark toggle fires a sync, and
+    /// two overlapping runs working from different server snapshots
+    /// can interleave their writes, so overlapping calls coalesce
+    /// into one follow-up run instead.
+    private var syncInFlight = false
+    private var syncPending = false
+
     func syncSavedItems() async {
+        if syncInFlight {
+            syncPending = true
+            return
+        }
+        syncInFlight = true
+        defer { syncInFlight = false }
+        repeat {
+            syncPending = false
+            await performSyncSavedItems()
+        } while syncPending
+    }
+
+    private func performSyncSavedItems() async {
         guard let token = await validToken(), let userID = session?.userID,
               let bookmarks else { return }
 
@@ -633,6 +670,13 @@ final class AuthStore: ObservableObject {
         for id in remoteArticles.subtracting(localArticles) {
             await deleteSavedItem(id: id, token: token, userID: userID)
         }
+
+        // 4. Tombstones whose rows are gone from the server (they were
+        //    deleted in step 3, or were never pushed) have done their
+        //    job; clear them so the sets can't grow without bound.
+        bookmarks.clearTombstones(
+            videoIDs: bookmarks.removedVideoIDs.subtracting(remoteVideos),
+            articleIDs: bookmarks.removedArticleIDs.subtracting(remoteArticles))
     }
 
     private func deleteSavedItem(id: String, token: String, userID: String) async {

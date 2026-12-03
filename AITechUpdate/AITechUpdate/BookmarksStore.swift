@@ -19,13 +19,25 @@ final class BookmarksStore: ObservableObject {
     /// the account layer is not attached — local behaviour is unchanged.
     var onToggle: (() -> Void)?
 
+    /// Tombstones: IDs the user has deliberately un-saved on this
+    /// device. A sync must never resurrect them from the server copy
+    /// (the delete may not have been pushed yet when the next fetch
+    /// snapshot was taken), so the remote union skips them; once the
+    /// server no longer holds the row, AuthStore clears the tombstone.
+    @Published private(set) var removedVideoIDs: Set<String>
+    @Published private(set) var removedArticleIDs: Set<String>
+
     private static let videoKey = "bookmarkedVideoIDs"
     private static let articleKey = "bookmarkedArticleIDs"
+    private static let removedVideoKey = "unbookmarkedVideoIDs"
+    private static let removedArticleKey = "unbookmarkedArticleIDs"
 
     init() {
 
         savedVideoIDs = Set(UserDefaults.standard.stringArray(forKey: Self.videoKey) ?? [])
         savedArticleIDs = Set(UserDefaults.standard.stringArray(forKey: Self.articleKey) ?? [])
+        removedVideoIDs = Set(UserDefaults.standard.stringArray(forKey: Self.removedVideoKey) ?? [])
+        removedArticleIDs = Set(UserDefaults.standard.stringArray(forKey: Self.removedArticleKey) ?? [])
     }
 
     func isVideoSaved(_ id: String) -> Bool {
@@ -39,8 +51,12 @@ final class BookmarksStore: ObservableObject {
     func toggleVideo(_ id: String) {
         if savedVideoIDs.contains(id) {
             savedVideoIDs.remove(id)
+            removedVideoIDs.insert(id)
+            UserDefaults.standard.set(Array(removedVideoIDs), forKey: Self.removedVideoKey)
         } else {
             savedVideoIDs.insert(id)
+            removedVideoIDs.remove(id)
+            UserDefaults.standard.set(Array(removedVideoIDs), forKey: Self.removedVideoKey)
         }
         UserDefaults.standard.set(Array(savedVideoIDs), forKey: Self.videoKey)
         onToggle?()
@@ -51,8 +67,12 @@ final class BookmarksStore: ObservableObject {
     func toggleArticle(_ id: String) {
         if savedArticleIDs.contains(id) {
             savedArticleIDs.remove(id)
+            removedArticleIDs.insert(id)
+            UserDefaults.standard.set(Array(removedArticleIDs), forKey: Self.removedArticleKey)
         } else {
             savedArticleIDs.insert(id)
+            removedArticleIDs.remove(id)
+            UserDefaults.standard.set(Array(removedArticleIDs), forKey: Self.removedArticleKey)
         }
         UserDefaults.standard.set(Array(savedArticleIDs), forKey: Self.articleKey)
         onToggle?()
@@ -62,17 +82,34 @@ final class BookmarksStore: ObservableObject {
 
     /// Unions remotely-saved items into the local sets (2.0 account
     /// sync). Merging only ever adds — a local save is never removed
-    /// by a sync.
+    /// by a sync — and tombstoned IDs are skipped: the user un-saved
+    /// them here on purpose, so a stale server snapshot must not
+    /// bring them back before the delete lands.
     func applyRemoteSaved(videoIDs: Set<String>, articleIDs: Set<String>) {
-        let mergedVideos = savedVideoIDs.union(videoIDs)
+        let mergedVideos = savedVideoIDs.union(videoIDs.subtracting(removedVideoIDs))
         if mergedVideos != savedVideoIDs {
             savedVideoIDs = mergedVideos
             UserDefaults.standard.set(Array(mergedVideos), forKey: Self.videoKey)
         }
-        let mergedArticles = savedArticleIDs.union(articleIDs)
+        let mergedArticles = savedArticleIDs.union(articleIDs.subtracting(removedArticleIDs))
         if mergedArticles != savedArticleIDs {
             savedArticleIDs = mergedArticles
             UserDefaults.standard.set(Array(mergedArticles), forKey: Self.articleKey)
+        }
+    }
+
+    /// Drops tombstones for IDs the server no longer holds — the
+    /// un-save has fully landed, so the marker has done its job.
+    func clearTombstones(videoIDs: Set<String>, articleIDs: Set<String>) {
+        let keptVideos = removedVideoIDs.subtracting(videoIDs)
+        if keptVideos != removedVideoIDs {
+            removedVideoIDs = keptVideos
+            UserDefaults.standard.set(Array(keptVideos), forKey: Self.removedVideoKey)
+        }
+        let keptArticles = removedArticleIDs.subtracting(articleIDs)
+        if keptArticles != removedArticleIDs {
+            removedArticleIDs = keptArticles
+            UserDefaults.standard.set(Array(keptArticles), forKey: Self.removedArticleKey)
         }
     }
 }

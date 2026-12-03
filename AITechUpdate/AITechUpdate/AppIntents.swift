@@ -41,9 +41,12 @@ private enum SiriFeed {
             return shared
         }
         let items = await fetchItems()
+        // Same 3.1 validation the feed mapping applies: only a
+        // well-formed YouTube ID may be saved as the pending action.
         guard let item = items.first(where: {
-            ($0.type == "video" || $0.type == "short") && !($0.youtubeId ?? "").isEmpty
-        }), let youtubeID = item.youtubeId else {
+            ($0.type == "video" || $0.type == "short")
+                && FeedLinkValidator.sanitizedYouTubeID($0.youtubeId) != nil
+        }), let youtubeID = FeedLinkValidator.sanitizedYouTubeID(item.youtubeId) else {
             return nil
         }
         return (youtubeID, item.title)
