@@ -45,7 +45,32 @@ workflows:
     scripts:
       - name: Build watchOS app (unsigned simulator build)
         script: |
-          xcodebuild build -project "$XCODE_PROJECT" -scheme AITechUpdateWatch -destination "generic/platform=watchOS Simulator" CODE_SIGNING_ALLOWED=NO
+          xcodebuild build -project "$XCODE_PROJECT" -scheme AITechUpdateWatch -destination "generic/platform=watchOS Simulator" -derivedDataPath build/watch-dd CODE_SIGNING_ALLOWED=NO
+      - name: Record watchOS simulator video
+        script: |
+          set +e
+          WAPP_PATH=$(find build/watch-dd/Build/Products -name "AITechUpdateWatch.app" | head -1)
+          echo "Watch app path: $WAPP_PATH"
+          WRUNTIME=$(xcrun simctl list runtimes | grep -i "watchOS" | tail -1 | grep -oE "com\.apple[^ ]*$")
+          echo "Watch runtime: $WRUNTIME"
+          WDEVICE_ID=$(xcrun simctl list devices | grep -i "Apple Watch" | head -1 | grep -oE "\([0-9A-F-]+\)" | tr -d "()")
+          if [ -z "$WDEVICE_ID" ]; then
+            WTYPE=$(xcrun simctl list devicetypes | grep -i "Apple Watch" | tail -1 | sed -E "s/ \(.*//")
+            echo "Creating watch device type: $WTYPE"
+            WDEVICE_ID=$(xcrun simctl create "WatchRec" "$WTYPE" "$WRUNTIME")
+          fi
+          echo "Watch device: $WDEVICE_ID"
+          xcrun simctl boot "$WDEVICE_ID"
+          xcrun simctl bootstatus "$WDEVICE_ID" -b
+          xcrun simctl install "$WDEVICE_ID" "$WAPP_PATH"
+          xcrun simctl launch "$WDEVICE_ID" com.aitechupdate.app.watchkitapp
+          sleep 6
+          xcrun simctl io "$WDEVICE_ID" recordVideo --codec=h264 watch-recording.mp4 &
+          WREC_PID=$!
+          sleep 18
+          kill -INT $WREC_PID
+          wait $WREC_PID
+          ls -la watch-recording.mp4
       - name: Build visionOS app (unsigned simulator build)
         script: |
           xcodebuild build -project "$XCODE_PROJECT" -scheme AITechUpdateVision -destination "generic/platform=visionOS Simulator" -derivedDataPath build/vision-dd CODE_SIGNING_ALLOWED=NO
@@ -74,3 +99,4 @@ workflows:
           ls -la vision-recording.mp4
     artifacts:
       - vision-recording.mp4
+      - watch-recording.mp4
