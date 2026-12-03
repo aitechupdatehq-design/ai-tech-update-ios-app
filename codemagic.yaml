@@ -67,6 +67,8 @@ workflows:
           xcrun simctl launch "$DEVICE_ID" com.aitechupdate.app.vision
           sleep 4
           xcrun simctl io "$DEVICE_ID" screenshot vision-shot.png
+          ls -lt ~/Library/Logs/DiagnosticReports/ 2>/dev/null | head -8
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -3); do echo "=== $f ==="; head -50 "$f"; done
           xcrun simctl io "$DEVICE_ID" recordVideo --codec=h264 vision-recording.mp4 &
           REC_PID=$!
           sleep 20
