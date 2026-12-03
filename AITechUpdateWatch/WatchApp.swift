@@ -20,7 +20,7 @@ struct WatchFeedItem: Decodable, Identifiable {
     /// otherwise derived from the category.
     var honestyLabel: String {
         if let label, !label.isEmpty { return label }
-        return category == "rumours" ? "Rumour" : "Reported"
+        return category == "rumours" ? "Rumour" : "Confirmed"
     }
 }
 
