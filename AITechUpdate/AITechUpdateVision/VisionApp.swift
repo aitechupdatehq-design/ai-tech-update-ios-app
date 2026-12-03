@@ -22,7 +22,18 @@ struct VisionFeedItem: Decodable, Identifiable {
 
     var honestyLabel: String {
         if let label, !label.isEmpty { return label }
-        return category == "rumours" ? "Rumour" : "Reported"
+        return category == "rumours" ? "Rumour" : "Confirmed"
+    }
+
+    /// The YouTube ID when it has the shape of a real one
+    /// ([A-Za-z0-9_-]{6,20}, the iOS app's FeedLinkValidator rule);
+    /// anything else from the feed is treated as "no video" rather
+    /// than interpolated into the embed URL.
+    var validYouTubeID: String? {
+        guard let youtubeId, youtubeId.count >= 6, youtubeId.count <= 20,
+              youtubeId.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") })
+        else { return nil }
+        return youtubeId
     }
 
     var categoryTitle: String {
@@ -103,6 +114,12 @@ struct VisionLabelChip: View {
 struct VisionVideoView: UIViewRepresentable {
     let youtubeId: String
 
+    final class Coordinator {
+        var loadedVideoID: String?
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
     func makeUIView(context: Context) -> WKWebView {
         let view = WKWebView()
         view.backgroundColor = .black
@@ -110,7 +127,13 @@ struct VisionVideoView: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: WKWebView, context: Context) {
-        guard let url = URL(string: "https://www.youtube.com/embed/\(youtubeId)") else { return }
+        // Load only when the video actually changes: SwiftUI calls
+        // updateUIView for any state change, and reloading
+        // unconditionally restarted the embed every time (the iOS
+        // player guards the same way).
+        guard context.coordinator.loadedVideoID != youtubeId,
+              let url = URL(string: "https://www.youtube.com/embed/\(youtubeId)") else { return }
+        context.coordinator.loadedVideoID = youtubeId
         uiView.load(URLRequest(url: url))
     }
 }
@@ -203,7 +226,7 @@ struct VisionStoryView: View {
                 }
                 Text(story.title)
                     .font(.largeTitle.weight(.bold))
-                if let youtubeId = story.youtubeId, !youtubeId.isEmpty {
+                if let youtubeId = story.validYouTubeID {
                     VisionVideoView(youtubeId: youtubeId)
                         .frame(height: 420)
                         .clipShape(RoundedRectangle(cornerRadius: 16))
