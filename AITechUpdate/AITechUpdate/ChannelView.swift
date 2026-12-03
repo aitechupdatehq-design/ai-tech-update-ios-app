@@ -37,13 +37,6 @@ struct ChannelView: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .glassButton()
-                        NavigationLink {
-                            SupportView()
-                        } label: {
-                            Label(L("Support the channel"), systemImage: "heart.fill")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .glassButton()
                         Button {
                             hasCompletedSetup = false
                         } label: {
