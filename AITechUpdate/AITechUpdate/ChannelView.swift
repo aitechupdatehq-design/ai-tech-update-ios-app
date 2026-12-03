@@ -12,8 +12,7 @@ struct ChannelView: View {
     @AppStorage("appLanguage") private var appLanguage = "system"
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
+        ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     BrandHeaderView()
                     Text("AI Tech Update covers Apple, AI, and the smart home — honestly, with Canadian pricing and rumours labelled as rumours.")
@@ -89,7 +88,6 @@ struct ChannelView: View {
             }
             .background(BrandBackground())
             .navigationTitle(L("About"))
-        }
     }
 
     private func labelRow(label: String, explanation: String) -> some View {
