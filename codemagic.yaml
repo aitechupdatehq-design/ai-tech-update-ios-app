@@ -43,6 +43,37 @@ workflows:
       vars:
         XCODE_PROJECT: "AITechUpdate/AITechUpdate.xcodeproj"
     scripts:
+      - name: Build visionOS app (unsigned simulator build)
+        script: |
+          xcodebuild build -project "$XCODE_PROJECT" -scheme AITechUpdateVision -destination "generic/platform=visionOS Simulator" -derivedDataPath build/vision-dd CODE_SIGNING_ALLOWED=NO
+      - name: Record visionOS simulator video
+        script: |
+          set +e
+          APP_PATH=$(find build/vision-dd/Build/Products -name "AITechUpdateVision.app" | head -1)
+          echo "App path: $APP_PATH"
+          RUNTIME=$(xcrun simctl list runtimes | grep -i "visionOS" | tail -1 | grep -oE "com\.apple[^ ]*$")
+          echo "Runtime: $RUNTIME"
+          DEVICE_ID=$(xcrun simctl list devices | grep -i "Vision Pro" | head -1 | grep -oE "\([0-9A-F-]+\)" | tr -d "()")
+          if [ -z "$DEVICE_ID" ]; then
+            DEVICE_ID=$(xcrun simctl create "VisionProRec" "Apple Vision Pro" "$RUNTIME")
+          fi
+          echo "Device: $DEVICE_ID"
+          xcrun simctl boot "$DEVICE_ID"
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          sleep 10
+          xcrun simctl install "$DEVICE_ID" "$APP_PATH"
+          xcrun simctl launch "$DEVICE_ID" com.aitechupdate.app.vision
+          sleep 8
+          xcrun simctl launch "$DEVICE_ID" com.aitechupdate.app.vision
+          sleep 4
+          xcrun simctl io "$DEVICE_ID" screenshot vision-shot.png
+          xcrun simctl io "$DEVICE_ID" recordVideo --codec=h264 vision-recording.mp4 &
+          REC_PID=$!
+          sleep 20
+          kill -INT $REC_PID 2>/dev/null
+          for i in 1 2 3 4 5; do kill -0 $REC_PID 2>/dev/null || break; sleep 2; done
+          kill -9 $REC_PID 2>/dev/null
+          ls -la vision-recording.mp4
       - name: Build watchOS app (unsigned simulator build)
         script: |
           xcodebuild build -project "$XCODE_PROJECT" -scheme AITechUpdateWatch -destination "generic/platform=watchOS Simulator" -derivedDataPath build/watch-dd CODE_SIGNING_ALLOWED=NO
@@ -69,38 +100,10 @@ workflows:
           xcrun simctl io "$WDEVICE_ID" recordVideo --codec=h264 watch-recording.mp4 &
           WREC_PID=$!
           sleep 18
-          kill -INT $WREC_PID
-          wait $WREC_PID
+          kill -INT $WREC_PID 2>/dev/null
+          for i in 1 2 3 4 5; do kill -0 $WREC_PID 2>/dev/null || break; sleep 2; done
+          kill -9 $WREC_PID 2>/dev/null
           ls -la watch-recording.mp4
-      - name: Build visionOS app (unsigned simulator build)
-        script: |
-          xcodebuild build -project "$XCODE_PROJECT" -scheme AITechUpdateVision -destination "generic/platform=visionOS Simulator" -derivedDataPath build/vision-dd CODE_SIGNING_ALLOWED=NO
-      - name: Record visionOS simulator video
-        script: |
-          set +e
-          APP_PATH=$(find build/vision-dd/Build/Products -name "AITechUpdateVision.app" | head -1)
-          echo "App path: $APP_PATH"
-          RUNTIME=$(xcrun simctl list runtimes | grep -i "visionOS" | tail -1 | grep -oE "com\.apple[^ ]*$")
-          echo "Runtime: $RUNTIME"
-          DEVICE_ID=$(xcrun simctl list devices | grep -i "Vision Pro" | head -1 | grep -oE "\([0-9A-F-]+\)" | tr -d "()")
-          if [ -z "$DEVICE_ID" ]; then
-            DEVICE_ID=$(xcrun simctl create "VisionProRec" "Apple Vision Pro" "$RUNTIME")
-          fi
-          echo "Device: $DEVICE_ID"
-          xcrun simctl boot "$DEVICE_ID"
-          xcrun simctl bootstatus "$DEVICE_ID" -b
-          xcrun simctl install "$DEVICE_ID" "$APP_PATH"
-          xcrun simctl launch "$DEVICE_ID" com.aitechupdate.app.vision
-          sleep 8
-          xcrun simctl launch "$DEVICE_ID" com.aitechupdate.app.vision
-          sleep 4
-          xcrun simctl io "$DEVICE_ID" screenshot vision-shot.png
-          xcrun simctl io "$DEVICE_ID" recordVideo --codec=h264 vision-recording.mp4 &
-          REC_PID=$!
-          sleep 22
-          kill -INT $REC_PID
-          wait $REC_PID
-          ls -la vision-recording.mp4
     artifacts:
       - vision-recording.mp4
       - watch-recording.mp4
