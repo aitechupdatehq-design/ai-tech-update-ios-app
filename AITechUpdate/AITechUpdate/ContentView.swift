@@ -257,6 +257,34 @@ struct MoreView: View {
                 .listRowBackground(Color.rowBackground)
 
                 Section {
+                    HStack(spacing: 12) {
+                        Image(systemName: "applewatch")
+                            .foregroundColor(.accentText)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L("Apple Watch app"))
+                                .foregroundColor(.primaryText)
+                            Text(L("Headlines and summaries on your wrist"))
+                                .font(.caption)
+                                .foregroundColor(.secondaryText)
+                        }
+                    }
+                    HStack(spacing: 12) {
+                        Image(systemName: "visionpro")
+                            .foregroundColor(.accentText)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L("Vision Pro app"))
+                                .foregroundColor(.primaryText)
+                            Text(L("The feed in a big spatial window"))
+                                .font(.caption)
+                                .foregroundColor(.secondaryText)
+                        }
+                    }
+                } header: {
+                    Text(L("Coming soon in 3.0"))
+                }
+                .listRowBackground(Color.rowBackground)
+
+                Section {
                     LabeledContent {
                         Text(versionText)
                     } label: {
