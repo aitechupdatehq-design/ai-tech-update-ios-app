@@ -46,6 +46,7 @@
 		7F858D3E0D4847DC96555D5F /* AITechUpdateWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 5C22131837654C3EA6AF2330 /* AITechUpdateWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B10000000000000000000005 /* WatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004 /* WatchApp.swift */; };
 		B20000000000000000000005 /* VisionApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000004 /* VisionApp.swift */; };
+		B2000000000000000000000D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B2000000000000000000000C /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -108,6 +109,7 @@
 		B10000000000000000000004 /* WatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchApp.swift; sourceTree = "<group>"; };
 		B10000000000000000000002 /* AITechUpdateWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AITechUpdateWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B20000000000000000000004 /* VisionApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionApp.swift; sourceTree = "<group>"; };
+		B2000000000000000000000C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B20000000000000000000002 /* AITechUpdateVision.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AITechUpdateVision.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -274,6 +276,7 @@
 			isa = PBXGroup;
 			children = (
 				B20000000000000000000004 /* VisionApp.swift */,
+				B2000000000000000000000C /* Assets.xcassets */,
 			);
 			path = "../AITechUpdateVision";
 			sourceTree = "<group>";
@@ -455,6 +458,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B2000000000000000000000D /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -733,6 +737,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				MARKETING_VERSION = 3.0;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app.vision;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = xros;
@@ -748,6 +753,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				MARKETING_VERSION = 3.0;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app.vision;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = xros;
