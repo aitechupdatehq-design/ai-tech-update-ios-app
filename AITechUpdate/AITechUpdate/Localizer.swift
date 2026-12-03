@@ -119,7 +119,7 @@ enum Localizer {
         "More Settings": "Plus de réglages",
         "More": "Plus",
         "Support & About": "Soutien et à propos",
-        "Push topics, content details and setup.": "Sujets de notifications, détails du contenu et configuration."
+        "Push topics, content details and setup.": "Sujets de notifications, détails du contenu et configuration.",
         "Text size": "Taille du texte",
         "Small": "Petite",
         "System default": "Valeur par défaut du système",
