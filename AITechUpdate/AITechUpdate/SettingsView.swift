@@ -3,10 +3,11 @@ import UIKit
 
 // MARK: - Settings tab
 
-/// The app's settings — every control here does something real:
-/// playback behaviour, appearance (dark mode, the festive alternate
-/// icon and the interface language), new-story alerts, content refresh,
-/// and app info.
+/// The app's settings — the main screen carries the controls people
+/// reach for most (playback, appearance including the app icon,
+/// alerts, refresh) plus the Support and About entries, and a More
+/// screen holds the rest (push topics, content details, setup).
+/// Every control here does something real.
 struct SettingsView: View {
     @EnvironmentObject private var store: ContentStore
     @EnvironmentObject private var membership: MembershipStore
@@ -18,40 +19,26 @@ struct SettingsView: View {
     @AppStorage("textSize") private var textSize = "system"
     @AppStorage("autoRefreshOnLaunch") private var autoRefreshOnLaunch = true
     @AppStorage("autoRefreshStories") private var autoRefreshStories = true
-    @AppStorage("hasCompletedSetup") private var hasCompletedSetup = false
     @AppStorage("appLanguage") private var appLanguage = "system"
     @AppStorage("storyAlertsEnabled") private var storyAlertsEnabled = false
-    @AppStorage("pushTopic.apple") private var pushTopicApple = true
-    @AppStorage("pushTopic.ai") private var pushTopicAI = true
-    @AppStorage("pushTopic.rumours") private var pushTopicRumours = true
-    @AppStorage("pushTopic.shorts") private var pushTopicShorts = true
 
-    @State private var isRefreshing = false
-    @State private var festiveIconOn = UIApplication.shared.alternateIconName == "AppIcon-Festive"
+    @State private var currentIconName: String? = UIApplication.shared.alternateIconName
 
-    /// Turning the festive icon on/off goes through UIKit's alternate-icon
-    /// API; the toggle's state is kept in @State so it reflects the switch
-    /// immediately. The set call is asynchronous, so its completion
-    /// handler reconciles the toggle with the icon the system is
-    /// actually using — if the change was refused, the toggle snaps
-    /// back instead of claiming an icon the phone isn't showing. The
-    /// state is also re-read from the system whenever Settings
-    /// appears (see .onAppear below), because the system returns the
-    /// icon to the primary one when the app is reinstalled, and a
-    /// long-lived tab's @State would otherwise keep the stale value.
-    private var festiveIconBinding: Binding<Bool> {
-        Binding(
-            get: { festiveIconOn },
-            set: { newValue in
-                festiveIconOn = newValue
-                guard UIApplication.shared.supportsAlternateIcons else { return }
-                UIApplication.shared.setAlternateIconName(newValue ? "AppIcon-Festive" : nil) { _ in
-                    DispatchQueue.main.async {
-                        festiveIconOn = UIApplication.shared.alternateIconName == "AppIcon-Festive"
-                    }
-                }
+    /// Applies the chosen app icon through UIKit's alternate-icon API.
+    /// The set call is asynchronous, so its completion handler reconciles
+    /// the shown selection with the icon the system is actually using —
+    /// if the change was refused, the picker keeps showing the real one
+    /// instead of claiming an icon the phone isn't showing. The state is
+    /// also re-read from the system whenever Settings appears (see
+    /// .onAppear below), because the system returns the icon to the
+    /// primary one when the app is reinstalled.
+    private func selectAppIcon(_ choice: AppIconChoice) {
+        guard UIApplication.shared.supportsAlternateIcons else { return }
+        UIApplication.shared.setAlternateIconName(choice.iconName) { _ in
+            DispatchQueue.main.async {
+                currentIconName = UIApplication.shared.alternateIconName
             }
-        )
+        }
     }
 
     /// Turning alerts on is also the moment to ask for notification
@@ -75,44 +62,57 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
-                    Section {
-                            NavigationLink {
-                                    AccountView()
-                            } label: {
-                                    Label(L(auth.isSignedIn ? "Account" : "Sign In / Create Account"),
-                                                systemImage: "person.crop.circle")
-                        .foregroundColor(.primaryText)
-                            }
-                        if auth.isSignedIn, let email = auth.session?.email {
-                                LabeledContent {
-                                        Text(email)
-                                } label: {
-                                        Text(L("Signed in as"))
-                                }
-                            .foregroundColor(.primaryText)
-                        }
-                    } header: {
-                            Text(L("Account"))
-                    }
-                .listRowBackground(Color.rowBackground)
                 Section {
-                    Toggle(L("Autoplay videos"), isOn: $autoplayVideos)
+                    NavigationLink {
+                        AccountView()
+                    } label: {
+                        Label(L(auth.isSignedIn ? "Account" : "Sign In / Create Account"),
+                              systemImage: "person.crop.circle")
+                            .foregroundColor(.primaryText)
+                    }
+                    if auth.isSignedIn, let email = auth.session?.email {
+                        LabeledContent {
+                            Text(email)
+                        } label: {
+                            Text(L("Signed in as"))
+                        }
                         .foregroundColor(.primaryText)
-                    Text(L("On: a video starts playing as soon as its page opens. Off: you tap play yourself."))
-                        .font(.caption)
-                        .foregroundColor(.secondaryText)
+                    }
                 } header: {
-                    Text(L("Playback"))
+                    Text(L("Account"))
                 }
                 .listRowBackground(Color.rowBackground)
 
                 Section {
+                    Toggle(L("Autoplay videos"), isOn: $autoplayVideos)
+                        .foregroundColor(.primaryText)
                     Toggle(L("Dark Mode"), isOn: $darkModeEnabled)
                         .foregroundColor(.primaryText)
                     Toggle(L("Festive lights"), isOn: $showFestiveLights)
                         .foregroundColor(.primaryText)
-                    Toggle(L("Festive app icon"), isOn: festiveIconBinding)
+                    Toggle(L("New story alerts"), isOn: alertsBinding)
                         .foregroundColor(.primaryText)
+                    Toggle(L("Refresh stories on launch"), isOn: $autoRefreshOnLaunch)
+                        .foregroundColor(.primaryText)
+                    Toggle(L("Auto-refresh stories"), isOn: $autoRefreshStories)
+                        .foregroundColor(.primaryText)
+                } header: {
+                    Text(L("Quick Settings"))
+                }
+                .listRowBackground(Color.rowBackground)
+
+                Section {
+                    NavigationLink {
+                        AppIconPickerView(currentIconName: currentIconName) { selectAppIcon($0) }
+                    } label: {
+                        HStack {
+                            Text(L("App Icon"))
+                            Spacer()
+                            Text(L(appIconChoices.first { $0.iconName == currentIconName }?.title ?? "Default"))
+                                .foregroundColor(.secondaryText)
+                        }
+                    }
+                    .foregroundColor(.primaryText)
                     Picker(selection: $textSize) {
                         Text(L("Small")).tag("small")
                         Text(L("System default")).tag("system")
@@ -136,86 +136,6 @@ struct SettingsView: View {
                 .listRowBackground(Color.rowBackground)
 
                 Section {
-                    Toggle(L("New story alerts"), isOn: alertsBinding)
-                        .foregroundColor(.primaryText)
-                    Text(L("Get a notification on this device when a new story appears in the feed."))
-                        .font(.caption)
-                        .foregroundColor(.secondaryText)
-                    Text(L("Push topics — choose what new-story pushes are about."))
-                        .font(.caption)
-                    .foregroundColor(.secondaryText)
-    Toggle(L("Apple"), isOn: $pushTopicApple)
-                        .foregroundColor(.primaryText)
-                    .onChange(of: pushTopicApple) { _, _ in PushRegistrar.registerCurrentToken() }
-    Toggle(L("AI"), isOn: $pushTopicAI)
-                        .foregroundColor(.primaryText)
-                    .onChange(of: pushTopicAI) { _, _ in PushRegistrar.registerCurrentToken() }
-    Toggle(L("Rumours"), isOn: $pushTopicRumours)
-                        .foregroundColor(.primaryText)
-                    .onChange(of: pushTopicRumours) { _, _ in PushRegistrar.registerCurrentToken() }
-    Toggle(L("Shorts"), isOn: $pushTopicShorts)
-                        .foregroundColor(.primaryText)
-                    .onChange(of: pushTopicShorts) { _, _ in PushRegistrar.registerCurrentToken() }
-                } header: {
-                    Text(L("Notifications"))
-                }
-                .listRowBackground(Color.rowBackground)
-
-                Section {
-                    Toggle(L("Refresh stories on launch"), isOn: $autoRefreshOnLaunch)
-                        .foregroundColor(.primaryText)
-                    Toggle(L("Auto-refresh stories"), isOn: $autoRefreshStories)
-                        .foregroundColor(.primaryText)
-                    Button {
-                        Task {
-                            isRefreshing = true
-                            await store.refresh()
-                            isRefreshing = false
-                        }
-                    } label: {
-                        HStack {
-                            Text(L("Refresh stories now"))
-                            Spacer()
-                            if isRefreshing {
-                                ProgressView()
-                            }
-                        }
-                    }
-                    LabeledContent {
-                        Text("\(store.videos.count + store.articles.count)")
-                    } label: {
-                        Text(L("Stories in the app"))
-                    }
-                    .foregroundColor(.primaryText)
-                    LabeledContent {
-                        Text(L(store.isUsingFeed ? "Live feed" : "Saved stories"))
-                    } label: {
-                        Text(L("Source"))
-                    }
-                    .foregroundColor(.primaryText)
-                    if let lastRefreshed = store.lastRefreshed {
-                        LabeledContent {
-                            Text(lastRefreshed.formatted(date: .abbreviated, time: .shortened))
-                        } label: {
-                            Text(L("Last refreshed"))
-                        }
-                        .foregroundColor(.primaryText)
-                    }
-                } header: {
-                    Text(L("Content"))
-                }
-                .listRowBackground(Color.rowBackground)
-
-                Section {
-                    Button(L("Show the setup walkthrough again")) {
-                        hasCompletedSetup = false
-                    }
-                } header: {
-                    Text(L("Setup"))
-                }
-                .listRowBackground(Color.rowBackground)
-
-                Section {
                     NavigationLink {
                         SupportView()
                     } label: {
@@ -234,12 +154,6 @@ struct SettingsView: View {
                         Text(L("Membership"))
                     }
                     .foregroundColor(.primaryText)
-                } header: {
-                    Text(L("Support"))
-                }
-                .listRowBackground(Color.rowBackground)
-
-                Section {
                     LabeledContent {
                         Text("AI Tech Update")
                     } label: {
@@ -262,7 +176,22 @@ struct SettingsView: View {
                         .font(.caption)
                         .foregroundColor(.secondaryText)
                 } header: {
-                    Text(L("About"))
+                    Text(L("Support & About"))
+                }
+                .listRowBackground(Color.rowBackground)
+
+                Section {
+                    NavigationLink {
+                        MoreSettingsView()
+                    } label: {
+                        Label(L("More Settings"), systemImage: "ellipsis.circle")
+                            .foregroundColor(.primaryText)
+                    }
+                    Text(L("Push topics, content details and setup."))
+                        .font(.caption)
+                        .foregroundColor(.secondaryText)
+                } header: {
+                    Text(L("More"))
                 }
                 .listRowBackground(Color.rowBackground)
             }
@@ -271,7 +200,7 @@ struct SettingsView: View {
             .tint(Color.accentText)
             .navigationTitle(L("Settings"))
             .onAppear {
-                festiveIconOn = UIApplication.shared.alternateIconName == "AppIcon-Festive"
+                currentIconName = UIApplication.shared.alternateIconName
             }
         }
     }
@@ -281,5 +210,183 @@ struct SettingsView: View {
         let version = info?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = info?["CFBundleVersion"] as? String ?? "—"
         return "\(version) (\(build))"
+    }
+}
+
+// MARK: - More settings
+
+/// The second Settings screen: push topics, content details and the
+/// setup walkthrough — the controls that don't need to sit on the
+/// main Settings screen.
+struct MoreSettingsView: View {
+    @EnvironmentObject private var store: ContentStore
+
+    @AppStorage("pushTopic.apple") private var pushTopicApple = true
+    @AppStorage("pushTopic.ai") private var pushTopicAI = true
+    @AppStorage("pushTopic.rumours") private var pushTopicRumours = true
+    @AppStorage("pushTopic.shorts") private var pushTopicShorts = true
+    @AppStorage("hasCompletedSetup") private var hasCompletedSetup = false
+
+    @State private var isRefreshing = false
+
+    var body: some View {
+        List {
+            Section {
+                Text(L("Push topics — choose what new-story pushes are about."))
+                    .font(.caption)
+                    .foregroundColor(.secondaryText)
+                Toggle(L("Apple"), isOn: $pushTopicApple)
+                    .foregroundColor(.primaryText)
+                    .onChange(of: pushTopicApple) { _, _ in PushRegistrar.registerCurrentToken() }
+                Toggle(L("AI"), isOn: $pushTopicAI)
+                    .foregroundColor(.primaryText)
+                    .onChange(of: pushTopicAI) { _, _ in PushRegistrar.registerCurrentToken() }
+                Toggle(L("Rumours"), isOn: $pushTopicRumours)
+                    .foregroundColor(.primaryText)
+                    .onChange(of: pushTopicRumours) { _, _ in PushRegistrar.registerCurrentToken() }
+                Toggle(L("Shorts"), isOn: $pushTopicShorts)
+                    .foregroundColor(.primaryText)
+                    .onChange(of: pushTopicShorts) { _, _ in PushRegistrar.registerCurrentToken() }
+            } header: {
+                Text(L("Notifications"))
+            }
+            .listRowBackground(Color.rowBackground)
+
+            Section {
+                Button {
+                    Task {
+                        isRefreshing = true
+                        await store.refresh()
+                        isRefreshing = false
+                    }
+                } label: {
+                    HStack {
+                        Text(L("Refresh stories now"))
+                        Spacer()
+                        if isRefreshing {
+                            ProgressView()
+                        }
+                    }
+                }
+                LabeledContent {
+                    Text("\(store.videos.count + store.articles.count)")
+                } label: {
+                    Text(L("Stories in the app"))
+                }
+                .foregroundColor(.primaryText)
+                LabeledContent {
+                    Text(L(store.isUsingFeed ? "Live feed" : "Saved stories"))
+                } label: {
+                    Text(L("Source"))
+                }
+                .foregroundColor(.primaryText)
+                if let lastRefreshed = store.lastRefreshed {
+                    LabeledContent {
+                        Text(lastRefreshed.formatted(date: .abbreviated, time: .shortened))
+                    } label: {
+                        Text(L("Last refreshed"))
+                    }
+                    .foregroundColor(.primaryText)
+                }
+            } header: {
+                Text(L("Content"))
+            }
+            .listRowBackground(Color.rowBackground)
+
+            Section {
+                Button(L("Show the setup walkthrough again")) {
+                    hasCompletedSetup = false
+                }
+            } header: {
+                Text(L("Setup"))
+            }
+            .listRowBackground(Color.rowBackground)
+        }
+        .scrollContentBackground(.hidden)
+        .background(BrandBackground())
+        .tint(Color.accentText)
+        .navigationTitle(L("More Settings"))
+    }
+}
+
+// MARK: - App icon picker
+
+/// One selectable app icon. `iconName` is the alternate-icon name the
+/// system knows (nil = the primary icon); `preview` is the asset-catalog
+/// image shown as the row's thumbnail.
+private struct AppIconChoice: Identifiable {
+    let id: String
+    let title: String
+    let iconName: String?
+    let preview: String?
+}
+
+/// The icons Settings offers: the primary icon, the festive icon, and
+/// the three AI profile characters.
+private let appIconChoices: [AppIconChoice] = [
+    AppIconChoice(id: "default", title: "Default", iconName: nil, preview: "AppIcon"),
+    AppIconChoice(id: "festive", title: "Festive", iconName: "AppIcon-Festive", preview: "AppIcon-Festive"),
+    AppIconChoice(id: "avatar1", title: "AI Character 1", iconName: "AppIcon-Avatar1", preview: "AvatarAI1"),
+    AppIconChoice(id: "avatar2", title: "AI Character 2", iconName: "AppIcon-Avatar2", preview: "AvatarAI2"),
+    AppIconChoice(id: "avatar3", title: "AI Character 3", iconName: "AppIcon-Avatar3", preview: "AvatarAI3"),
+]
+
+/// The App Icon settings screen: every icon the app ships, with a
+/// checkmark on the one the Home Screen is currently using.
+struct AppIconPickerView: View {
+    let currentIconName: String?
+    let onSelect: (AppIconChoice) -> Void
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(appIconChoices) { choice in
+                    Button {
+                        onSelect(choice)
+                    } label: {
+                        HStack(spacing: 12) {
+                            AppIconPreview(preview: choice.preview)
+                            Text(L(choice.title))
+                                .foregroundColor(.primaryText)
+                            Spacer()
+                            if choice.iconName == currentIconName {
+                                Image(systemName: "checkmark")
+                                    .foregroundColor(.accentText)
+                            }
+                        }
+                    }
+                    .listRowBackground(Color.rowBackground)
+                }
+            } footer: {
+                Text(L("The icon changes on your Home Screen right away."))
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(BrandBackground())
+        .tint(Color.accentText)
+        .navigationTitle(L("App Icon"))
+    }
+}
+
+/// A 48pt rounded thumbnail of an icon choice. Falls back to a plain
+/// app glyph if the catalog image can't be loaded.
+private struct AppIconPreview: View {
+    let preview: String?
+
+    var body: some View {
+        Group {
+            if let preview, let image = UIImage(named: preview) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                Image(systemName: "app.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .padding(8)
+            }
+        }
+        .frame(width: 48, height: 48)
+        .clipShape(RoundedRectangle(cornerRadius: 11))
     }
 }
