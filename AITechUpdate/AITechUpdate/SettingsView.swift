@@ -60,8 +60,7 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            List {
+        List {
                 Section {
                     NavigationLink {
                         AccountView()
@@ -202,7 +201,6 @@ struct SettingsView: View {
             .onAppear {
                 currentIconName = UIApplication.shared.alternateIconName
             }
-        }
     }
 
     private var versionText: String {
@@ -323,7 +321,7 @@ struct AppIconChoice: Identifiable {
 
 /// The icons Settings offers: the primary icon, the festive icon, and
 /// the three AI profile characters.
-private let appIconChoices: [AppIconChoice] = [
+let appIconChoices: [AppIconChoice] = [
     AppIconChoice(id: "default", title: "Default", iconName: nil, preview: "AppIcon"),
     AppIconChoice(id: "festive", title: "Festive", iconName: "AppIcon-Festive", preview: "AppIcon-Festive"),
     AppIconChoice(id: "avatar1", title: "AI Character 1", iconName: "AppIcon-Avatar1", preview: "AvatarAI1"),
