@@ -74,7 +74,7 @@ struct ReportIssueView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Color.screenBackground)
+        .background(BrandBackground())
         .navigationTitle(L("Report an Issue"))
         .navigationBarTitleDisplayMode(.inline)
     }
