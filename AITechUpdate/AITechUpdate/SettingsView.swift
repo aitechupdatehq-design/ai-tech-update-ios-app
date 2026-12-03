@@ -314,7 +314,7 @@ struct MoreSettingsView: View {
 /// One selectable app icon. `iconName` is the alternate-icon name the
 /// system knows (nil = the primary icon); `preview` is the asset-catalog
 /// image shown as the row's thumbnail.
-private struct AppIconChoice: Identifiable {
+struct AppIconChoice: Identifiable {
     let id: String
     let title: String
     let iconName: String?
@@ -370,7 +370,7 @@ struct AppIconPickerView: View {
 
 /// A 48pt rounded thumbnail of an icon choice. Falls back to a plain
 /// app glyph if the catalog image can't be loaded.
-private struct AppIconPreview: View {
+struct AppIconPreview: View {
     let preview: String?
 
     var body: some View {
