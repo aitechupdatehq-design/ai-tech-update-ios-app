@@ -322,8 +322,8 @@ struct AppIconChoice: Identifiable {
 /// The icons Settings offers: the primary icon, the festive icon, and
 /// the three AI profile characters.
 let appIconChoices: [AppIconChoice] = [
-    AppIconChoice(id: "default", title: "Default", iconName: nil, preview: "AppIcon"),
-    AppIconChoice(id: "festive", title: "Festive", iconName: "AppIcon-Festive", preview: "AppIcon-Festive"),
+    AppIconChoice(id: "default", title: "Default", iconName: nil, preview: "IconPreviewDefault"),
+    AppIconChoice(id: "festive", title: "Festive", iconName: "AppIcon-Festive", preview: "IconPreviewFestive"),
     AppIconChoice(id: "avatar1", title: "AI Character 1", iconName: "AppIcon-Avatar1", preview: "AvatarAI1"),
     AppIconChoice(id: "avatar2", title: "AI Character 2", iconName: "AppIcon-Avatar2", preview: "AvatarAI2"),
     AppIconChoice(id: "avatar3", title: "AI Character 3", iconName: "AppIcon-Avatar3", preview: "AvatarAI3"),
