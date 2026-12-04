@@ -274,7 +274,7 @@ struct ArticleReaderView: View {
         .background(BrandBackground())
         // Apple Pencil double-tap / squeeze toggles this story's
         // bookmark (iPad only; the attacher is inert elsewhere).
-        .background(PencilInteractionAttacher { bookmarks.toggleArticle(article.id) })
+        .background(PencilInteractionAttacher(onGesture: { bookmarks.toggleArticle(article.id) }, onSqueeze: { toggleAnnotating() }))
         .navigationTitle(L("Article"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -472,10 +472,12 @@ enum PencilDrawingStore {
 // MARK: - Apple Pencil gestures
 
 /// Attaches a UIPencilInteraction to a background view: on iPad, an
-/// Apple Pencil double-tap — and squeeze, on Pencil Pro — fires the
-/// action. Built only on iPad; silently absent everywhere else.
+/// Apple Pencil double-tap fires onGesture (bookmark toggle) and a
+/// Pencil Pro squeeze fires onSqueeze (annotation toggle). Built only
+/// on iPad; silently absent everywhere else.
 struct PencilInteractionAttacher: UIViewRepresentable {
     var onGesture: () -> Void
+    var onSqueeze: () -> Void
 
     func makeUIView(context: Context) -> UIView {
         let view = UIView()
@@ -488,14 +490,19 @@ struct PencilInteractionAttacher: UIViewRepresentable {
 
     func updateUIView(_ uiView: UIView, context: Context) {
         context.coordinator.onGesture = onGesture
+        context.coordinator.onSqueeze = onSqueeze
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator(onGesture: onGesture) }
+    func makeCoordinator() -> Coordinator { Coordinator(onGesture: onGesture, onSqueeze: onSqueeze) }
 
     final class Coordinator: NSObject, UIPencilInteractionDelegate {
         var onGesture: () -> Void
+        var onSqueeze: () -> Void
 
-        init(onGesture: @escaping () -> Void) { self.onGesture = onGesture }
+        init(onGesture: @escaping () -> Void, onSqueeze: @escaping () -> Void) {
+            self.onGesture = onGesture
+            self.onSqueeze = onSqueeze
+        }
 
         /// Double-tap on iOS 17.0–17.4 (superseded by didReceiveTap
         /// below on 17.5+, where only the newer call is delivered).
@@ -514,7 +521,7 @@ struct PencilInteractionAttacher: UIViewRepresentable {
         func pencilInteraction(_ interaction: UIPencilInteraction,
                                didReceiveSqueeze squeeze: UIPencilInteraction.Squeeze) {
             if squeeze.phase == .ended {
-                onGesture()
+                onSqueeze()
             }
         }
     }
