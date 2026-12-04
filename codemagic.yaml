@@ -34,6 +34,43 @@ workflows:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
 
+  appstore-build:
+    name: App Store Build
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: codemagic
+    environment:
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.aitechupdate.app
+      vars:
+        XCODE_PROJECT: "AITechUpdate/AITechUpdate.xcodeproj"
+        XCODE_SCHEME: "AITechUpdate"
+    scripts:
+      - name: Apply provisioning profiles
+        script: xcode-project use-profiles
+      - name: Build app store ipa
+        script: |
+          set +e
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+          status=$?
+          if [ $status -ne 0 ]; then
+            echo "=== ALL COMPILER ERRORS (unique) ==="
+            grep -h "error:" /tmp/xcodebuild_logs/*.log | sort | uniq -c | sort -rn
+            echo "=== FAILED COMPILE COMMANDS ==="
+            grep -h "SwiftCompile.*failed\|The following build commands failed" /tmp/xcodebuild_logs/*.log | head -20
+          fi
+          exit $status
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        submit_to_testflight: true
   platform-apps:
     name: Platform Apps (Watch + Vision)
     instance_type: mac_mini_m2
