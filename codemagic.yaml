@@ -158,6 +158,8 @@ workflows:
       app_store_connect: codemagic
     environment:
       xcode: latest
+      groups:
+        - default
       vars:
         XCODE_PROJECT: "AITechUpdate/AITechUpdate.xcodeproj"
         XCODE_SCHEME: "AITechUpdate"
