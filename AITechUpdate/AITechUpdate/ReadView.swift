@@ -483,8 +483,14 @@ struct PencilInteractionAttacher: UIViewRepresentable {
         let view = UIView()
         view.isUserInteractionEnabled = false
         guard UIDevice.current.userInterfaceIdiom == .pad else { return view }
-        let interaction = UIPencilInteraction(delegate: context.coordinator)
-        view.addInteraction(interaction)
+        // UIPencilInteraction(delegate:) is iOS 17.5+ in the current
+        // SDK, so the interaction is only attached there — the squeeze
+        // gesture needs 17.5 anyway. Older systems simply get no
+        // pencil gestures; everything else in the reader is unchanged.
+        if #available(iOS 17.5, *) {
+            let interaction = UIPencilInteraction(delegate: context.coordinator)
+            view.addInteraction(interaction)
+        }
         return view
     }
 
