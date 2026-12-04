@@ -135,6 +135,10 @@ struct Article: Identifiable, Hashable {
     let paragraphs: [String]
     /// Set only on content decoded from the shared content feed (see Video).
     var feedBucket: RecentFilter? = nil
+    /// The story's own page on the website, from the feed's "websiteUrl"
+    /// (feed v3). Nil for bundled data and older feeds — the reader then
+    /// falls back to the homepage, as before.
+    var websiteURL: URL? = nil
 
     var videoURL: URL? {
         guard let videoID else { return nil }

@@ -37,6 +37,10 @@ struct FeedItem: Decodable {
     /// today's feed (which has no label field) still decodes; when it is
     /// absent the label is derived from the category, as before.
     let label: String?
+    /// The story's own page on the website (feed v3), e.g.
+    /// "https://aitechupdate.ca/#art-…". Optional so older feeds still
+    /// decode; the reader falls back to the homepage without it.
+    let websiteUrl: String?
 }
 
 /// The feed file may be a bare array of stories or an object wrapping them;
@@ -152,7 +156,13 @@ enum FeedMapping {
                 // above; an invalid ID simply means "no video".
                 videoID: FeedLinkValidator.sanitizedYouTubeID(item.youtubeId),
                 paragraphs: paragraphs,
-                feedBucket: bucket(for: item.category)
+                feedBucket: bucket(for: item.category),
+                // Feed v3: the story's own website page, validated like
+                // the other feed-supplied links above; nil (older feed,
+                // or a malformed value) falls back to the homepage in
+                // the reader.
+                websiteURL: FeedLinkValidator.sanitizedHTTPSURLString(item.websiteUrl)
+                    .flatMap { URL(string: $0) }
             )
         }
     }

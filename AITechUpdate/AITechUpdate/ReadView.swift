@@ -221,7 +221,7 @@ struct ArticleReaderView: View {
                     }
                     .accessibilityLabel("Watch the video on YouTube")
                 }
-                Link(destination: Channel.websiteURL) {
+                Link(destination: article.websiteURL ?? Channel.websiteURL) {
                     Label(L("Read on the AI Tech Update website"), systemImage: "globe")
                         .font(.headline)
                         .foregroundColor(Color.accentText)
