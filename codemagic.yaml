@@ -149,3 +149,99 @@ workflows:
       - watch-recording.mp4
       - vision-shot.png
       - watch-shot.png
+
+  mac-appstore-build:
+    name: Mac App Store Build
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: codemagic
+    environment:
+      xcode: latest
+      vars:
+        XCODE_PROJECT: "AITechUpdate/AITechUpdate.xcodeproj"
+        XCODE_SCHEME: "AITechUpdate"
+        BUNDLE_ID: "com.aitechupdate.app"
+        WIDGET_BUNDLE_ID: "com.aitechupdate.app.widget"
+        APPLE_TEAM_ID: "UR8P8Z78X8"
+    scripts:
+      - name: Set up keychain
+        script: keychain initialize
+      - name: Fetch Mac App Store signing files
+        script: |
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --platform MAC_OS \
+            --type MAC_APP_STORE \
+            --create
+      - name: Fetch widget Mac App Store signing files
+        script: |
+          app-store-connect fetch-signing-files "$WIDGET_BUNDLE_ID" \
+            --platform MAC_OS \
+            --type MAC_APP_STORE \
+            --create
+      - name: Fetch Mac Installer Distribution certificate
+        script: |
+          app-store-connect certificates list --type MAC_INSTALLER_DISTRIBUTION --save || \
+          app-store-connect certificates create --type MAC_INSTALLER_DISTRIBUTION --save
+      - name: Add certificates to keychain
+        script: keychain add-certificates
+      - name: Apply provisioning profiles
+        script: xcode-project use-profiles
+      - name: Archive Mac Catalyst app
+        script: |
+          set +e
+          mkdir -p build/mac
+          set -o pipefail
+          xcodebuild archive \
+            -project "$XCODE_PROJECT" \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Release \
+            -destination "generic/platform=macOS,variant=Mac Catalyst" \
+            -archivePath build/mac/AITechUpdate.xcarchive \
+            2>&1 | tee build/mac/archive.log
+          status=$?
+          if [ $status -ne 0 ]; then
+            echo "=== ALL COMPILER ERRORS (unique) ==="
+            grep -h "error:" build/mac/archive.log | sort | uniq -c | sort -rn
+            echo "=== FAILED BUILD COMMANDS ==="
+            grep -h "The following build commands failed" build/mac/archive.log | head -20
+          fi
+          exit $status
+      - name: Export Mac installer package
+        script: |
+          PROFILE_FILE=$(ls "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision 2>/dev/null | head -1)
+          PROFILE_NAME=$(security cms -D -i "$PROFILE_FILE" | plutil -extract Name raw -)
+          echo "Using provisioning profile: $PROFILE_NAME"
+          cat > build/mac/ExportOptions.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>export</string>
+            <key>teamID</key>
+            <string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>stripSwiftSymbols</key>
+            <true/>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>$BUNDLE_ID</key>
+              <string>$PROFILE_NAME</string>
+            </dict>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath build/mac/AITechUpdate.xcarchive \
+            -exportPath build/mac/pkg \
+            -exportOptionsPlist build/mac/ExportOptions.plist
+    artifacts:
+      - build/mac/pkg/*.pkg
+      - build/mac/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
