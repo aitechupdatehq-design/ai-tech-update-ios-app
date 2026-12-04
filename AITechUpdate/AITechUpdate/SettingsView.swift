@@ -5,12 +5,13 @@ import UIKit
 
 /// The app's settings — the main screen carries the controls people
 /// reach for most (playback, appearance including the app icon,
-/// alerts, refresh) plus the Support and About entries, and a More
+/// alerts, refresh) plus the About entries, and a More
 /// screen holds the rest (push topics, content details, setup).
+/// Support, Feedback, Membership and the App Icon picker live on the
+/// More tab only — nothing is duplicated between the two screens.
 /// Every control here does something real.
 struct SettingsView: View {
     @EnvironmentObject private var store: ContentStore
-    @EnvironmentObject private var membership: MembershipStore
     @EnvironmentObject private var auth: AuthStore
 
     @AppStorage("autoplayVideos") private var autoplayVideos = false
@@ -29,41 +30,10 @@ struct SettingsView: View {
     @State private var showClearCacheConfirm = false
     @State private var cacheCleared = false
 
-    /// Applies the chosen app icon through UIKit's alternate-icon API.
-    /// The set call is asynchronous, so its completion handler reconciles
-    /// the shown selection with the icon the system is actually using —
-    /// if the change was refused, the picker keeps showing the real one
-    /// instead of claiming an icon the phone isn't showing. The state is
-    /// also re-read from the system whenever Settings appears (see
-    /// .onAppear below), because the system returns the icon to the
-    /// primary one when the app is reinstalled.
-    private func selectAppIcon(_ choice: AppIconChoice) {
-        guard UIApplication.shared.supportsAlternateIcons else { return }
-        UIApplication.shared.setAlternateIconName(choice.iconName) { _ in
-            DispatchQueue.main.async {
-                currentIconName = UIApplication.shared.alternateIconName
-            }
-        }
-    }
-
-    /// Switching the app lock on must prove the user can unlock
-    /// again before the setting sticks: the toggle asks for Face ID /
-    /// Touch ID / passcode right away, and a failed or cancelled
-    /// prompt leaves the setting off (see AppLockManager).
-    private var appLockBinding: Binding<Bool> {
-        Binding(
-            get: { appLockEnabled },
-            set: { newValue in
-                if newValue {
-                    Task {
-                        appLockEnabled = await AppLockManager.verifyUnlockCapability()
-                    }
-                } else {
-                    appLockEnabled = false
-                }
-            }
-        )
-    }
+    /// The current icon name is re-read from the system whenever Settings
+    /// appears (see .onAppear below), because the system returns the icon
+    /// to the primary one when the app is reinstalled — Clear Cache below
+    /// re-applies it. The icon picker itself lives on the More tab only.
 
     /// Turning alerts on is also the moment to ask for notification
     /// permission — the only honest time to ask.
@@ -126,7 +96,7 @@ struct SettingsView: View {
 
                 // 3.1 (security item 4): the optional app lock.
                 Section {
-                    Toggle(L("App lock"), isOn: appLockBinding)
+                    Toggle(L("App lock"), isOn: $appLockEnabled)
                         .foregroundColor(.primaryText)
                     Text(L("When on, the app asks for Face ID or Touch ID after a minute in the background, and hides its content in the app switcher."))
                         .font(.caption)
@@ -137,17 +107,6 @@ struct SettingsView: View {
                 .listRowBackground(Color.rowBackground)
 
                 Section {
-                    NavigationLink {
-                        AppIconPickerView(currentIconName: currentIconName) { selectAppIcon($0) }
-                    } label: {
-                        HStack {
-                            Text(L("App Icon"))
-                            Spacer()
-                            Text(L(appIconChoices.first { $0.iconName == currentIconName }?.title ?? "Default"))
-                                .foregroundColor(.secondaryText)
-                        }
-                    }
-                    .foregroundColor(.primaryText)
                     Picker(selection: $textSize) {
                         Text(L("Small")).tag("small")
                         Text(L("System default")).tag("system")
@@ -171,24 +130,6 @@ struct SettingsView: View {
                 .listRowBackground(Color.rowBackground)
 
                 Section {
-                    NavigationLink {
-                        SupportView()
-                    } label: {
-                        Label(L("Support the channel"), systemImage: "heart.fill")
-                            .foregroundColor(.primaryText)
-                    }
-                    NavigationLink {
-                        FeedbackView()
-                    } label: {
-                        Label(L("Submit Feedback"), systemImage: "text.bubble")
-                            .foregroundColor(.primaryText)
-                    }
-                    LabeledContent {
-                        Text(L(membership.isSupporter ? "Supporter — thank you" : "Not subscribed"))
-                    } label: {
-                        Text(L("Membership"))
-                    }
-                    .foregroundColor(.primaryText)
                     LabeledContent {
                         Text("AI Tech Update")
                     } label: {
@@ -211,7 +152,7 @@ struct SettingsView: View {
                         .font(.caption)
                         .foregroundColor(.secondaryText)
                 } header: {
-                    Text(L("Support & About"))
+                    Text(L("About"))
                 }
                 .listRowBackground(Color.rowBackground)
 
