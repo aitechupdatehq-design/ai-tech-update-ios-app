@@ -1,4 +1,6 @@
 import SwiftUI
+import UIKit
+import PencilKit
 
 // MARK: - Read tab
 
@@ -187,10 +189,23 @@ struct ArticleCardView: View {
 
 struct ArticleReaderView: View {
     @AppStorage("appLanguage") private var appLanguage = "system"
+    @EnvironmentObject private var bookmarks: BookmarksStore
     let article: Article
 
+    // 3.1: Apple Pencil annotation for this story — the drawing is
+    // kept per story (see PencilDrawingStore below).
+    @State private var isAnnotating = false
+    @State private var drawing = PKDrawing()
+    @State private var didLoadDrawing = false
+    @State private var hasSavedDrawing = false
+    @State private var showClearDrawingConfirm = false
+    @StateObject private var canvasHandle = PencilCanvasHandle()
+
+    private var drawingKey: String { PencilDrawingStore.key(forStoryID: article.id) }
+
     var body: some View {
-        ScrollView {
+        ZStack {
+            ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text(article.title)
                     .font(.title2)
@@ -221,7 +236,7 @@ struct ArticleReaderView: View {
                     }
                     .accessibilityLabel("Watch the video on YouTube")
                 }
-                Link(destination: article.websiteURL ?? Channel.websiteURL) {
+                Link(destination: Channel.websiteURL) {
                     Label(L("Read on the AI Tech Update website"), systemImage: "globe")
                         .font(.headline)
                         .foregroundColor(Color.accentText)
@@ -250,8 +265,16 @@ struct ArticleReaderView: View {
             .padding()
             .frame(maxWidth: 780, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .center)
+            }
+            .scrollDisabled(isAnnotating)
+            if isAnnotating {
+                PencilCanvasView(drawing: $drawing, handle: canvasHandle)
+            }
         }
         .background(BrandBackground())
+        // Apple Pencil double-tap / squeeze toggles this story's
+        // bookmark (iPad only; the attacher is inert elsewhere).
+        .background(PencilInteractionAttacher { bookmarks.toggleArticle(article.id) })
         .navigationTitle(L("Article"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -261,6 +284,237 @@ struct ArticleReaderView: View {
                     Image(systemName: "square.and.arrow.up")
                 }
                 .accessibilityLabel("Share this story")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    toggleAnnotating()
+                } label: {
+                    ZStack(alignment: .topTrailing) {
+                        Image(systemName: "pencil.tip")
+                        if hasSavedDrawing {
+                            Circle()
+                                .fill(Color.brandLime)
+                                .frame(width: 7, height: 7)
+                                .offset(x: 3, y: -3)
+                        }
+                    }
+                }
+                .accessibilityLabel(L(isAnnotating ? "Done annotating" : "Annotate"))
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if isAnnotating {
+                annotateBar
+            }
+        }
+        .confirmationDialog(L("Clear this drawing?"), isPresented: $showClearDrawingConfirm, titleVisibility: .visible) {
+            Button(L("Clear Drawing"), role: .destructive) {
+                drawing = PKDrawing()
+                PencilDrawingStore.save(drawing, key: drawingKey)
+                hasSavedDrawing = false
+            }
+            Button(L("Cancel"), role: .cancel) {}
+        }
+        .onAppear {
+            hasSavedDrawing = PencilDrawingStore.hasDrawing(drawingKey)
+        }
+        .onDisappear {
+            saveDrawing()
+        }
+    }
+
+    /// Entering annotation loads this story's saved drawing; leaving
+    /// it (Done, the Annotate button again, or navigating away) saves.
+    private func toggleAnnotating() {
+        if isAnnotating {
+            saveDrawing()
+            isAnnotating = false
+        } else {
+            drawing = PencilDrawingStore.load(drawingKey)
+            didLoadDrawing = true
+            isAnnotating = true
+        }
+    }
+
+    private func saveDrawing() {
+        guard didLoadDrawing else { return }
+        PencilDrawingStore.save(drawing, key: drawingKey)
+        hasSavedDrawing = PencilDrawingStore.hasDrawing(drawingKey)
+    }
+
+    /// The bar shown while annotating: the on-screen-markup caption,
+    /// Undo and Clear for the canvas, and Done to save and scroll on.
+    private var annotateBar: some View {
+        VStack(spacing: 8) {
+            Text(L("Drawings mark up what's on screen — scrolling is paused while you annotate."))
+                .font(.caption)
+                .foregroundColor(.secondaryText)
+                .multilineTextAlignment(.center)
+            HStack(spacing: 24) {
+                Button {
+                    canvasHandle.undo()
+                } label: {
+                    Label(L("Undo"), systemImage: "arrow.uturn.backward")
+                }
+                Button(role: .destructive) {
+                    showClearDrawingConfirm = true
+                } label: {
+                    Label(L("Clear"), systemImage: "trash")
+                }
+                Spacer()
+                Button {
+                    toggleAnnotating()
+                } label: {
+                    Text(L("Done"))
+                        .fontWeight(.semibold)
+                }
+            }
+            .foregroundColor(.accentText)
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 10)
+        .background(Color.cardBackground)
+    }
+}
+
+// MARK: - Apple Pencil canvas & storage
+
+/// One PencilKit canvas used by both story annotation (above) and the
+/// Pencil Notes pad (ContentView.swift): the system tool picker, and
+/// input from Pencil and finger alike.
+struct PencilCanvasView: UIViewRepresentable {
+    @Binding var drawing: PKDrawing
+    var handle: PencilCanvasHandle
+    var onDrawingChange: (() -> Void)? = nil
+
+    func makeUIView(context: Context) -> PKCanvasView {
+        let canvas = PKCanvasView()
+        canvas.drawingPolicy = .anyInput
+        canvas.backgroundColor = .clear
+        canvas.isOpaque = false
+        canvas.drawing = drawing
+        canvas.delegate = context.coordinator
+        handle.canvasView = canvas
+        let picker = PKToolPicker()
+        picker.addObserver(canvas)
+        context.coordinator.toolPicker = picker
+        DispatchQueue.main.async {
+            picker.setVisible(true, forFirstResponder: canvas)
+            canvas.becomeFirstResponder()
+        }
+        return canvas
+    }
+
+    func updateUIView(_ canvas: PKCanvasView, context: Context) {
+        context.coordinator.parent = self
+        if canvas.drawing.dataRepresentation() != drawing.dataRepresentation() {
+            context.coordinator.isApplyingDrawing = true
+            canvas.drawing = drawing
+            context.coordinator.isApplyingDrawing = false
+        }
+    }
+
+    static func dismantleUIView(_ canvas: PKCanvasView, coordinator: Coordinator) {
+        coordinator.toolPicker?.setVisible(false, forFirstResponder: canvas)
+        coordinator.toolPicker?.removeObserver(canvas)
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    final class Coordinator: NSObject, PKCanvasViewDelegate {
+        var parent: PencilCanvasView
+        var toolPicker: PKToolPicker?
+        var isApplyingDrawing = false
+
+        init(_ parent: PencilCanvasView) { self.parent = parent }
+
+        func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
+            guard !isApplyingDrawing else { return }
+            parent.drawing = canvasView.drawing
+            parent.onDrawingChange?()
+        }
+    }
+}
+
+/// Lets the SwiftUI toolbars reach the canvas's undo manager.
+final class PencilCanvasHandle: ObservableObject {
+    weak var canvasView: PKCanvasView?
+    func undo() { canvasView?.undoManager?.undo() }
+}
+
+/// Drawings kept as PencilKit data in UserDefaults — one per story,
+/// plus the single notes-pad drawing. An empty drawing removes its
+/// key, so "has a drawing" is simply "the key exists".
+enum PencilDrawingStore {
+    static let notesKey = "pencil.notesPad"
+
+    static func key(forStoryID id: String) -> String { "pencil.drawing." + id }
+
+    static func load(_ key: String) -> PKDrawing {
+        guard let data = UserDefaults.standard.data(forKey: key),
+              let drawing = try? PKDrawing(data: data) else { return PKDrawing() }
+        return drawing
+    }
+
+    static func hasDrawing(_ key: String) -> Bool {
+        UserDefaults.standard.data(forKey: key) != nil
+    }
+
+    static func save(_ drawing: PKDrawing, key: String) {
+        if drawing.strokes.isEmpty {
+            UserDefaults.standard.removeObject(forKey: key)
+        } else {
+            UserDefaults.standard.set(drawing.dataRepresentation(), forKey: key)
+        }
+    }
+}
+
+// MARK: - Apple Pencil gestures
+
+/// Attaches a UIPencilInteraction to a background view: on iPad, an
+/// Apple Pencil double-tap — and squeeze, on Pencil Pro — fires the
+/// action. Built only on iPad; silently absent everywhere else.
+struct PencilInteractionAttacher: UIViewRepresentable {
+    var onGesture: () -> Void
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        guard UIDevice.current.userInterfaceIdiom == .pad else { return view }
+        let interaction = UIPencilInteraction(delegate: context.coordinator)
+        view.addInteraction(interaction)
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        context.coordinator.onGesture = onGesture
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(onGesture: onGesture) }
+
+    final class Coordinator: NSObject, UIPencilInteractionDelegate {
+        var onGesture: () -> Void
+
+        init(onGesture: @escaping () -> Void) { self.onGesture = onGesture }
+
+        /// Double-tap on iOS 17.0–17.4 (superseded by didReceiveTap
+        /// below on 17.5+, where only the newer call is delivered).
+        func pencilInteractionDidTap(_ interaction: UIPencilInteraction) {
+            onGesture()
+        }
+
+        @available(iOS 17.5, *)
+        func pencilInteraction(_ interaction: UIPencilInteraction,
+                               didReceiveTap tap: UIPencilInteraction.Tap) {
+            onGesture()
+        }
+
+        /// Pencil Pro squeeze — fire once, as the squeeze ends.
+        @available(iOS 17.5, *)
+        func pencilInteraction(_ interaction: UIPencilInteraction,
+                               didReceiveSqueeze squeeze: UIPencilInteraction.Squeeze) {
+            if squeeze.phase == .ended {
+                onGesture()
             }
         }
     }

@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import PencilKit
 
 /// App shell: five tabs — Home, Watch, Read, Search and a More tab that
 /// carries About, Settings and the support entries — over
@@ -164,13 +165,6 @@ struct ContentView: View {
         .preferredColorScheme(darkModeEnabled ? .dark : .light)
         .onAppear {
             consumePendingAction()
-            // 3.1 app lock: a cold launch starts locked when the
-            // lock is on — prompt right away so the shield doesn't
-            // sit waiting for a tap.
-            appLock.lockOnLaunch()
-            if appLock.isLocked {
-                Task { await appLock.authenticate() }
-            }
             // The scene starts active without an onChange firing, so
             // start the periodic auto-refresh loop here too (the store
             // method cancels any loop already running, so this is safe
@@ -296,6 +290,12 @@ struct MoreView: View {
                                 .foregroundColor(.secondaryText)
                         }
                     }
+                    NavigationLink {
+                        PencilNotesView()
+                    } label: {
+                        Label(L("Pencil Notes"), systemImage: "pencil")
+                            .foregroundColor(.primaryText)
+                    }
                 }
                 .listRowBackground(Color.rowBackground)
 
@@ -384,5 +384,56 @@ struct MoreView: View {
         let version = info?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = info?["CFBundleVersion"] as? String ?? "—"
         return "\(version) (\(build))"
+    }
+}
+
+// MARK: - Pencil Notes
+
+/// A single full-page PencilKit sketch pad, reached from the More
+/// tab. It shares the canvas view with story annotation (ReadView)
+/// and auto-saves its one drawing as you draw.
+struct PencilNotesView: View {
+    @State private var drawing = PencilDrawingStore.load(PencilDrawingStore.notesKey)
+    @StateObject private var canvasHandle = PencilCanvasHandle()
+    @State private var showClearConfirm = false
+    @State private var saveWorkItem: DispatchWorkItem?
+
+    var body: some View {
+        PencilCanvasView(drawing: $drawing, handle: canvasHandle) {
+            scheduleSave()
+        }
+        .background(Color.cardBackground)
+        .navigationTitle(L("Pencil Notes"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(role: .destructive) {
+                    showClearConfirm = true
+                } label: {
+                    Label(L("Clear"), systemImage: "trash")
+                }
+            }
+        }
+        .confirmationDialog(L("Clear the notes pad?"), isPresented: $showClearConfirm, titleVisibility: .visible) {
+            Button(L("Clear Notes"), role: .destructive) {
+                drawing = PKDrawing()
+                PencilDrawingStore.save(drawing, key: PencilDrawingStore.notesKey)
+            }
+            Button(L("Cancel"), role: .cancel) {}
+        }
+        .onDisappear {
+            saveWorkItem?.cancel()
+            PencilDrawingStore.save(drawing, key: PencilDrawingStore.notesKey)
+        }
+    }
+
+    /// Debounced save while drawing; the pad also saves on disappear.
+    private func scheduleSave() {
+        saveWorkItem?.cancel()
+        let item = DispatchWorkItem {
+            PencilDrawingStore.save(drawing, key: PencilDrawingStore.notesKey)
+        }
+        saveWorkItem = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: item)
     }
 }
