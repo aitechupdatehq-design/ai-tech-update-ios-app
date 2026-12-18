@@ -323,7 +323,7 @@ struct ArticleReaderView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         if let url = article.audioURL {
-                            audioPlayer.toggle(storyID: article.id, url: url)
+                            audioPlayer.toggle(storyID: article.id, url: url, title: article.title)
                         }
                     } label: {
                         Image(systemName: audioPlayer.isPlaying && isAudioBarShowing

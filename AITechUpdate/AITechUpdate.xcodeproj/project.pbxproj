@@ -38,6 +38,7 @@
 		A31000000000000000000052 /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000051 /* AppLock.swift */; };
 		A31000000000000000000062 /* AppTweaks.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000061 /* AppTweaks.swift */; };
 		A31000000000000000000072 /* StoryAudioPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000071 /* StoryAudioPlayer.swift */; };
+		A31000000000000000000082 /* CarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000081 /* CarPlaySceneDelegate.swift */; };
 		A22000000000000000000042 /* AuthStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22000000000000000000041 /* AuthStore.swift */; };
 		A22000000000000000000052 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22000000000000000000051 /* AccountView.swift */; };
 		A22000000000000000000062 /* ProfileEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22000000000000000000061 /* ProfileEditView.swift */; };
@@ -105,6 +106,7 @@
 		A31000000000000000000051 /* AppLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLock.swift; sourceTree = "<group>"; };
 		A31000000000000000000061 /* AppTweaks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTweaks.swift; sourceTree = "<group>"; };
 		A31000000000000000000071 /* StoryAudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryAudioPlayer.swift; sourceTree = "<group>"; };
+		A31000000000000000000081 /* CarPlaySceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlaySceneDelegate.swift; sourceTree = "<group>"; };
 	A22000000000000000000041 /* AuthStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthStore.swift; sourceTree = "<group>"; };
 		A22000000000000000000051 /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
 		A22000000000000000000061 /* ProfileEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileEditView.swift; sourceTree = "<group>"; };
@@ -230,6 +232,7 @@
 				A31000000000000000000051 /* AppLock.swift */,
 				A31000000000000000000061 /* AppTweaks.swift */,
 				A31000000000000000000071 /* StoryAudioPlayer.swift */,
+				A31000000000000000000081 /* CarPlaySceneDelegate.swift */,
 				A22000000000000000000051 /* AccountView.swift */,
 				A22000000000000000000061 /* ProfileEditView.swift */,
 				A22000000000000000000071 /* DeleteAccountView.swift */,
@@ -518,6 +521,7 @@
 				A31000000000000000000052 /* AppLock.swift in Sources */,
 				A31000000000000000000062 /* AppTweaks.swift in Sources */,
 				A31000000000000000000072 /* StoryAudioPlayer.swift in Sources */,
+				A31000000000000000000082 /* CarPlaySceneDelegate.swift in Sources */,
 				A22000000000000000000052 /* AccountView.swift in Sources */,
 				A22000000000000000000062 /* ProfileEditView.swift in Sources */,
 				A22000000000000000000072 /* DeleteAccountView.swift in Sources */,

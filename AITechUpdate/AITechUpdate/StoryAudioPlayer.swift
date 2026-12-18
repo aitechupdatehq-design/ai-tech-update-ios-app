@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import AVFoundation
 import Combine
+import MediaPlayer
 
 // MARK: - Story audio player (Read Aloud)
 //
@@ -19,6 +20,12 @@ import Combine
 //     stop()), so audio never follows the user around the app.
 //   - A failed or finished stream resets cleanly to the start, so the
 //     button always offers a fresh play.
+//   - While a story is loaded, the player publishes now-playing info
+//     (title, elapsed time, duration) and answers the shared remote
+//     commands (play / pause / skip ±15s / scrub). That is what puts
+//     the narration on the Lock Screen and Control Centre — and in
+//     CarPlay, whose Now Playing screen is driven by the same two
+//     MediaPlayer services (see CarPlaySceneDelegate.swift).
 
 @MainActor
 final class StoryAudioPlayer: ObservableObject {
@@ -36,20 +43,34 @@ final class StoryAudioPlayer: ObservableObject {
     private var timeObserver: Any?
     private var endObserver: NSObjectProtocol?
     private var statusObservation: NSKeyValueObservation?
+    /// Title of the loaded story, for the now-playing info. Nil when
+    /// the caller didn't supply one (the info falls back to a generic
+    /// label, as it did before titles were passed).
+    private var loadedStoryTitle: String?
+
+    /// The player instance that most recently started playback. The
+    /// remote commands are registered once per process (below) and
+    /// routed to this instance: whichever surface — the phone reader
+    /// or CarPlay — played last owns the Lock Screen / car controls.
+    private static weak var activePlayer: StoryAudioPlayer?
+    private static var remoteCommandsConfigured = false
 
     /// Toolbar entry point: starts this story's audio, or toggles
     /// play/pause if this story is already the loaded one.
-    func toggle(storyID: String, url: URL) {
+    func toggle(storyID: String, url: URL, title: String? = nil) {
         if loadedStoryID == storyID, player != nil {
             togglePlayPause()
         } else {
-            play(storyID: storyID, url: url)
+            play(storyID: storyID, url: url, title: title)
         }
     }
 
-    func play(storyID: String, url: URL) {
+    func play(storyID: String, url: URL, title: String? = nil) {
         teardownPlayer()
         loadedStoryID = storyID
+        loadedStoryTitle = title
+        Self.activePlayer = self
+        Self.configureRemoteCommandsIfNeeded()
         isLoading = true
         isPlaying = false
         progress = 0
@@ -73,6 +94,7 @@ final class StoryAudioPlayer: ObservableObject {
                     self.isLoading = false
                     let seconds = item.duration.seconds
                     if seconds.isFinite, seconds > 0 { self.duration = seconds }
+                    self.updateNowPlayingInfo()
                 case .failed:
                     self.stop()
                 default:
@@ -92,6 +114,7 @@ final class StoryAudioPlayer: ObservableObject {
                 if self.duration > 0 {
                     self.progress = min(max(self.currentTime / self.duration, 0), 1)
                 }
+                self.updateNowPlayingInfo()
             }
         }
 
@@ -105,11 +128,13 @@ final class StoryAudioPlayer: ObservableObject {
                 self.isPlaying = false
                 self.currentTime = 0
                 self.progress = 0
+                self.updateNowPlayingInfo()
             }
         }
 
         player.play()
         isPlaying = true
+        updateNowPlayingInfo()
     }
 
     func togglePlayPause() {
@@ -121,6 +146,18 @@ final class StoryAudioPlayer: ObservableObject {
             player.play()
             isPlaying = true
         }
+        updateNowPlayingInfo()
+    }
+
+    /// Seeks within the loaded story (remote-command scrubbing and
+    /// the ±15-second skips). Clamped to the story's bounds.
+    func seek(to seconds: TimeInterval) {
+        guard let player, duration > 0 else { return }
+        let clamped = min(max(seconds, 0), duration)
+        player.seek(to: CMTime(seconds: clamped, preferredTimescale: 600))
+        currentTime = clamped
+        progress = min(max(clamped / duration, 0), 1)
+        updateNowPlayingInfo()
     }
 
     /// Full stop: tears the player down and forgets the story, so the
@@ -129,12 +166,86 @@ final class StoryAudioPlayer: ObservableObject {
     func stop() {
         teardownPlayer()
         loadedStoryID = nil
+        loadedStoryTitle = nil
         isPlaying = false
         isLoading = false
         progress = 0
         currentTime = 0
         duration = 0
+        if Self.activePlayer === self { Self.activePlayer = nil }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+    }
+
+    // MARK: Now playing + remote commands (Lock Screen, Control Centre, CarPlay)
+    //
+    // CarPlay's Now Playing screen shows whatever MPNowPlayingInfoCenter
+    // holds and sends its button presses to MPRemoteCommandCenter, so
+    // supporting those two services here is what makes the narration a
+    // first-class car citizen — no CarPlay-specific playback code.
+
+    private func updateNowPlayingInfo() {
+        guard loadedStoryID != nil else {
+            MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+            return
+        }
+        var info: [String: Any] = [:]
+        info[MPMediaItemPropertyTitle] = loadedStoryTitle ?? "AI Tech Update story"
+        info[MPMediaItemPropertyArtist] = Channel.name
+        info[MPMediaItemPropertyPlaybackDuration] = duration
+        info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = currentTime
+        info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? 1.0 : 0.0
+        info[MPNowPlayingInfoPropertyMediaType] = MPNowPlayingInfoMediaType.audio.rawValue
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+
+    /// Registers the shared remote commands once per process; every
+    /// handler routes to `activePlayer` (whichever instance played
+    /// most recently) and reports failure when nothing is loaded, so
+    /// a stale surface can never start audio on its own.
+    private static func configureRemoteCommandsIfNeeded() {
+        guard !remoteCommandsConfigured else { return }
+        remoteCommandsConfigured = true
+        let center = MPRemoteCommandCenter.shared()
+
+        center.playCommand.addTarget { _ in
+            guard let active = Self.activePlayer, active.loadedStoryID != nil else { return .commandFailed }
+            if !active.isPlaying { active.togglePlayPause() }
+            return .success
+        }
+        center.pauseCommand.addTarget { _ in
+            guard let active = Self.activePlayer, active.loadedStoryID != nil else { return .commandFailed }
+            if active.isPlaying { active.togglePlayPause() }
+            return .success
+        }
+        center.togglePlayPauseCommand.addTarget { _ in
+            guard let active = Self.activePlayer, active.loadedStoryID != nil else { return .commandFailed }
+            active.togglePlayPause()
+            return .success
+        }
+        center.changePlaybackPositionCommand.addTarget { event in
+            guard let active = Self.activePlayer, active.loadedStoryID != nil,
+                  let positionEvent = event as? MPChangePlaybackPositionCommandEvent
+            else { return .commandFailed }
+            active.seek(to: positionEvent.positionTime)
+            return .success
+        }
+        center.skipForwardCommand.preferredIntervals = [15]
+        center.skipForwardCommand.addTarget { event in
+            guard let active = Self.activePlayer, active.loadedStoryID != nil,
+                  let skipEvent = event as? MPSkipIntervalCommandEvent
+            else { return .commandFailed }
+            active.seek(to: active.currentTime + skipEvent.interval)
+            return .success
+        }
+        center.skipBackwardCommand.preferredIntervals = [15]
+        center.skipBackwardCommand.addTarget { event in
+            guard let active = Self.activePlayer, active.loadedStoryID != nil,
+                  let skipEvent = event as? MPSkipIntervalCommandEvent
+            else { return .commandFailed }
+            active.seek(to: active.currentTime - skipEvent.interval)
+            return .success
+        }
     }
 
     private func teardownPlayer() {
