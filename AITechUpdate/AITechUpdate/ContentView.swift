@@ -505,6 +505,12 @@ struct PencilNotesView: View {
         .background(Color.cardBackground)
         .navigationTitle(L("Pencil Notes"))
         .navigationBarTitleDisplayMode(.inline)
+        // The pad is a drawing surface for its whole life, so the
+        // tab bar stays out of its way: hidden, the canvas takes the
+        // full height of the screen, down through where the tab bar
+        // sat. Popping back to the More list removes the modifier
+        // with the view and the tab bar returns.
+        .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(role: .destructive) {
