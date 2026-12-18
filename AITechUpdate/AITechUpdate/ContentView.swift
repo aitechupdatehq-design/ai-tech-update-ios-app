@@ -384,12 +384,18 @@ struct MoreView: View {
                                 .foregroundColor(.secondaryText)
                         }
                     }
+                }
+                .listRowBackground(Color.rowBackground)
+
+                Section {
                     NavigationLink {
                         PencilNotesView()
                     } label: {
                         Label(L("Pencil Notes"), systemImage: "pencil")
                             .foregroundColor(.primaryText)
                     }
+                } header: {
+                    Text(L("Notes"))
                 }
                 .listRowBackground(Color.rowBackground)
 
