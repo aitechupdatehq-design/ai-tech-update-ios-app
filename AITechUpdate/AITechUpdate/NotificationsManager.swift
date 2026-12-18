@@ -101,20 +101,97 @@ enum NotificationsManager {
         defaults.set(newest.id, forKey: lastSeenStoryIDKey)
 
         guard let lastSeen, lastSeen != newest.id, alertsEnabled else { return }
-        postNotification(storyTitle: newest.title)
+        postNotification(story: newest)
     }
 
-    private static func postNotification(storyTitle: String) {
+    private static func postNotification(story: FeedItem) {
         let content = UNMutableNotificationContent()
         content.title = "New from AI Tech Update"
-        content.body = storyTitle
+        content.body = story.title
         content.sound = .default
+        // Carry the story's identity in the alert, so a tap on it can
+        // open that story (see the tap-routing section below). Before
+        // this, the alert carried nothing at all and a tap just opened
+        // the app wherever it happened to be.
+        content.userInfo = [
+            storyIDUserInfoKey: story.id,
+            storyTypeUserInfoKey: story.type,
+            youtubeIDUserInfoKey: story.youtubeId ?? ""
+        ]
         let request = UNNotificationRequest(
             identifier: UUID().uuidString,
             content: content,
             trigger: nil // Deliver immediately.
         )
         UNUserNotificationCenter.current().add(request)
+    }
+
+    // MARK: - Notification tap routing
+
+    /// userInfo keys carried by every new-story alert. The tap handler
+    /// (AppDelegate, in PushRegistrar.swift) reads the same keys; a
+    /// remote push that wants the same routing puts its story identity
+    /// under these keys too — custom APNs keys arrive in userInfo as-is.
+    static let storyIDUserInfoKey = "storyID"
+    static let storyTypeUserInfoKey = "storyType"
+    static let youtubeIDUserInfoKey = "youtubeID"
+
+    private static let pendingTapStoryIDKey = "pendingNotificationTapStoryID"
+    private static let pendingTapStoryTypeKey = "pendingNotificationTapStoryType"
+    private static let pendingTapYouTubeIDKey = "pendingNotificationTapYouTubeID"
+
+    /// A notification tap waiting for the UI to act on it: the story
+    /// the alert announced, by feed id, plus — for video stories — the
+    /// YouTube id, which is what `Video.id` holds for feed content.
+    struct PendingStoryTap {
+        let storyID: String
+        let storyType: String?
+        let youtubeID: String?
+    }
+
+    /// Records a notification tap for ContentView to act on. The
+    /// delegate callback can fire before the UI exists (a tap that
+    /// cold-starts the app) or while it is already running (a warm
+    /// start), so the tap is parked in defaults here and ContentView
+    /// collects it when it appears / next activates — the same one-shot
+    /// hand-off pattern the Siri intents use via SharedData.
+    static func savePendingStoryTap(userInfo: [AnyHashable: Any]) {
+        // Local alerts use "storyID"; accept the snake-case spelling
+        // too, in case a server-sent payload words it that way.
+        let storyID = (userInfo[storyIDUserInfoKey] as? String)
+            ?? (userInfo["story_id"] as? String)
+        guard let storyID, !storyID.isEmpty else { return }
+        let defaults = UserDefaults.standard
+        defaults.set(storyID, forKey: pendingTapStoryIDKey)
+        if let storyType = userInfo[storyTypeUserInfoKey] as? String {
+            defaults.set(storyType, forKey: pendingTapStoryTypeKey)
+        } else {
+            defaults.removeObject(forKey: pendingTapStoryTypeKey)
+        }
+        if let youtubeID = userInfo[youtubeIDUserInfoKey] as? String {
+            defaults.set(youtubeID, forKey: pendingTapYouTubeIDKey)
+        } else {
+            defaults.removeObject(forKey: pendingTapYouTubeIDKey)
+        }
+    }
+
+    /// Reads the parked tap (if any) and clears it, so each tap is
+    /// acted on exactly once.
+    static func takePendingStoryTap() -> PendingStoryTap? {
+        let defaults = UserDefaults.standard
+        guard let storyID = defaults.string(forKey: pendingTapStoryIDKey),
+              !storyID.isEmpty else {
+            return nil
+        }
+        let tap = PendingStoryTap(
+            storyID: storyID,
+            storyType: defaults.string(forKey: pendingTapStoryTypeKey),
+            youtubeID: defaults.string(forKey: pendingTapYouTubeIDKey)
+        )
+        defaults.removeObject(forKey: pendingTapStoryIDKey)
+        defaults.removeObject(forKey: pendingTapStoryTypeKey)
+        defaults.removeObject(forKey: pendingTapYouTubeIDKey)
+        return tap
     }
 }
 

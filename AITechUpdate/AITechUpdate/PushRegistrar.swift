@@ -87,19 +87,26 @@ enum PushRegistrar {
 
 }
 #if os(iOS)
-// MARK: - App delegate (remote-notification token delivery)
+// MARK: - App delegate (remote-notification token delivery + tap routing)
 
 /// SwiftUI has no hook for the APNs token callbacks, so a minimal
 /// UIKit delegate rides along via @UIApplicationDelegateAdaptor in
-/// the App struct. It does exactly two things: ask iOS for a token
-/// once notification permission exists, and hand any token it gets
-/// to PushRegistrar. (macOS keeps the 1.3 local-alert behaviour in
+/// the App struct. It asks iOS for a token once notification
+/// permission exists, hands any token it gets to PushRegistrar, and —
+/// as the notification centre's delegate — receives taps on alerts so
+/// they can open the story they announced (see NotificationsManager's
+/// tap routing). (macOS keeps the 1.3 local-alert behaviour in
 /// Build A; remote registration there is a later wave.)
-final class AppDelegate: NSObject, UIApplicationDelegate {
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        // The tap delegate must be set during launch: a tap that
+        // cold-starts the app is delivered to it right after launch,
+        // and with no delegate set (the pre-3.1 behaviour) the tap
+        // was simply dropped — the app opened and nothing routed.
+        UNUserNotificationCenter.current().delegate = self
         UNUserNotificationCenter.current().getNotificationSettings { settings in
             guard settings.authorizationStatus == .authorized else { return }
             DispatchQueue.main.async {
@@ -107,6 +114,24 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
             }
         }
         return true
+    }
+
+    /// A tap on an alert — the local new-story alerts and any remote
+    /// push alike. The story identity the alert carried is parked for
+    /// ContentView, which opens that story when it appears (cold
+    /// start) or next activates (warm start). A dismissal is not a
+    /// tap and routes nowhere.
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        if response.actionIdentifier != UNNotificationDismissActionIdentifier {
+            NotificationsManager.savePendingStoryTap(
+                userInfo: response.notification.request.content.userInfo
+            )
+        }
+        completionHandler()
     }
 
     func application(

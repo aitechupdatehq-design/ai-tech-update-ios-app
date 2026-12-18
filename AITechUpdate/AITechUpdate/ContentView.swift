@@ -31,6 +31,16 @@ struct ContentView: View {
     /// in the same render pass that leaves .active, or the app
     /// switcher snapshot can catch content (see AppLock.swift).
     @State private var sceneIsActive = true
+    /// Notification-tap routing (3.1 fix): a tap on a new-story alert
+    /// parks the story it announced; collectPendingStoryTap() picks it
+    /// up here, resolvePendingStoryTap() finds it in the store, and
+    /// the sheets below present it. The tap is held in state (not
+    /// consumed) until the story is actually on screen, because on a
+    /// cold start the store may still be showing bundled data when
+    /// the tap first arrives.
+    @State private var pendingStoryTap: NotificationsManager.PendingStoryTap?
+    @State private var routedArticle: Article?
+    @State private var routedVideo: Video?
 
     /// Tab indices, in TabView order.
     private enum Tab {
@@ -163,8 +173,38 @@ struct ContentView: View {
             }
         }
         .preferredColorScheme(darkModeEnabled ? .dark : .light)
+        // A story opened from a notification tap, presented over
+        // whichever tab is current, with a Done button to dismiss.
+        .sheet(item: $routedArticle) { article in
+            NavigationStack {
+                ArticleReaderView(article: article)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button(L("Done")) { routedArticle = nil }
+                        }
+                    }
+            }
+        }
+        .sheet(item: $routedVideo) { video in
+            NavigationStack {
+                VideoDetailView(video: video)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button(L("Done")) { routedVideo = nil }
+                        }
+                    }
+                    .navigationDestination(for: Video.self) { next in
+                        VideoDetailView(video: next)
+                    }
+                    .navigationDestination(for: Article.self) { next in
+                        ArticleReaderView(article: next)
+                    }
+            }
+        }
         .onAppear {
             consumePendingAction()
+            collectPendingStoryTap()
+            resolvePendingStoryTap()
             // The scene starts active without an onChange firing, so
             // start the periodic auto-refresh loop here too (the store
             // method cancels any loop already running, so this is safe
@@ -194,6 +234,8 @@ struct ContentView: View {
             sceneIsActive = (phase == .active)
             if phase == .active {
                 consumePendingAction()
+                collectPendingStoryTap()
+                resolvePendingStoryTap()
                 Task { await store.refreshOnForeground() }
                 store.startAutoRefreshLoop()
                 // 3.1: flags re-read on every foreground return, so a
@@ -211,6 +253,15 @@ struct ContentView: View {
                     appLock.noteBackground()
                 }
             }
+        }
+        // A notification tap collected on a cold start usually beats
+        // the feed: retry the routing each time the store's content
+        // changes, so the story opens as soon as it has loaded.
+        .onChange(of: store.articles) { _, _ in
+            resolvePendingStoryTap()
+        }
+        .onChange(of: store.videos) { _, _ in
+            resolvePendingStoryTap()
         }
     }
 
@@ -236,6 +287,49 @@ struct ContentView: View {
         }
     }
 
+    /// Picks up the story tap the notification delegate parked (see
+    /// NotificationsManager.savePendingStoryTap). Kept in state rather
+    /// than acted on immediately: on a cold start the store may not
+    /// hold the story yet.
+    private func collectPendingStoryTap() {
+        guard pendingStoryTap == nil else { return }
+        pendingStoryTap = NotificationsManager.takePendingStoryTap()
+    }
+
+    /// Opens the story a notification tap announced, once the store
+    /// holds it. Articles resolve by their feed id; video stories by
+    /// their YouTube id (which is what `Video.id` holds for feed
+    /// content — see FeedMapping). If feed content has loaded and the
+    /// story still isn't there, it has rotated out of the feed: fall
+    /// back to the Home feed and drop the tap, rather than holding it
+    /// forever. Setup comes first — a tap that arrives before the
+    /// first-launch walkthrough is finished waits for a later pass.
+    private func resolvePendingStoryTap() {
+        guard let tap = pendingStoryTap else { return }
+        guard hasCompletedSetup || isScreenshotRun else { return }
+        if tap.storyType != "video" && tap.storyType != "short",
+           let article = store.articles.first(where: { $0.id == tap.storyID }) {
+            routedArticle = article
+            pendingStoryTap = nil
+            return
+        }
+        if let youtubeID = tap.youtubeID, !youtubeID.isEmpty,
+           let video = store.videos.first(where: { $0.id == youtubeID }) {
+            routedVideo = video
+            pendingStoryTap = nil
+            return
+        }
+        if tap.storyType == "video" || tap.storyType == "short",
+           let article = store.articles.first(where: { $0.id == tap.storyID }) {
+            routedArticle = article
+            pendingStoryTap = nil
+            return
+        }
+        if store.isUsingFeed {
+            selectedTab = Tab.home
+            pendingStoryTap = nil
+        }
+    }
 }
 
 // MARK: - More tab
