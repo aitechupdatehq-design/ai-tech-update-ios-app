@@ -140,6 +140,13 @@ struct Article: Identifiable, Hashable {
     /// falls back to the homepage, as before.
     var websiteURL: URL? = nil
 
+    /// The story's narrated audio, from the feed's "audioUrl" (feed v4):
+    /// an MP3 of the article read in the channel's Chip voice, generated
+    /// once when the story is published. Nil for bundled data, older
+    /// feeds and stories with no narration yet — the reader then simply
+    /// doesn't offer Read Aloud.
+    var audioURL: URL? = nil
+
     var videoURL: URL? {
         guard let videoID else { return nil }
         return URL(string: "https://www.youtube.com/watch?v=\(videoID)")

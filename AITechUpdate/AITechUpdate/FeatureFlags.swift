@@ -31,6 +31,7 @@ struct FeatureFlagSet: Codable {
     var ipadLayout: Bool?
     var frenchStories: Bool?
     var shop: Bool?
+    var readAloud: Bool?
 
     static let allOff = FeatureFlagSet()
 }
@@ -54,6 +55,7 @@ final class FeatureFlags: ObservableObject {
     var ipadLayout: Bool { current.ipadLayout ?? false }
     var frenchStories: Bool { current.frenchStories ?? false }
     var shop: Bool { current.shop ?? false }
+    var readAloud: Bool { current.readAloud ?? false }
 
     /// Fetch the latest flags; keep the current values on any failure.
     func refresh() async {

@@ -41,6 +41,11 @@ struct FeedItem: Decodable {
     /// "https://aitechupdate.ca/#art-…". Optional so older feeds still
     /// decode; the reader falls back to the homepage without it.
     let websiteUrl: String?
+    /// The story's narrated audio (feed v4): an MP3 of the article read
+    /// in the channel's Chip voice, generated once at publish time and
+    /// hosted in the public "audio" storage bucket. Optional so older
+    /// feeds still decode; absent means no Read Aloud for that story.
+    let audioUrl: String?
 }
 
 /// The feed file may be a bare array of stories or an object wrapping them;
@@ -162,6 +167,11 @@ enum FeedMapping {
                 // or a malformed value) falls back to the homepage in
                 // the reader.
                 websiteURL: FeedLinkValidator.sanitizedHTTPSURLString(item.websiteUrl)
+                    .flatMap { URL(string: $0) },
+                // Feed v4: the story's Chip-narrated audio, validated
+                // like the website link above; nil (older feed, or the
+                // story has no narration yet) hides Read Aloud.
+                audioURL: FeedLinkValidator.sanitizedHTTPSURLString(item.audioUrl)
                     .flatMap { URL(string: $0) }
             )
         }

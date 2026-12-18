@@ -190,7 +190,17 @@ struct ArticleCardView: View {
 struct ArticleReaderView: View {
     @AppStorage("appLanguage") private var appLanguage = "system"
     @EnvironmentObject private var bookmarks: BookmarksStore
+    @EnvironmentObject private var flags: FeatureFlags
     let article: Article
+
+    // Read Aloud (feed v4): streams this story's Chip-narrated MP3.
+    // Offered only when the readAloud flag is on AND the feed carried
+    // an audioUrl for this story — no button for audio that isn't
+    // there. Playback stops when the reader goes away (onDisappear).
+    @StateObject private var audioPlayer = StoryAudioPlayer()
+
+    private var canReadAloud: Bool { flags.readAloud && article.audioURL != nil }
+    private var isAudioBarShowing: Bool { audioPlayer.loadedStoryID == article.id }
 
     // 3.1: Apple Pencil annotation for this story — the drawing is
     // kept per story (see PencilDrawingStore below).
@@ -301,10 +311,28 @@ struct ArticleReaderView: View {
                 }
                 .accessibilityLabel(L(isAnnotating ? "Done annotating" : "Annotate"))
             }
+            if canReadAloud {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        if let url = article.audioURL {
+                            audioPlayer.toggle(storyID: article.id, url: url)
+                        }
+                    } label: {
+                        Image(systemName: audioPlayer.isPlaying && isAudioBarShowing
+                              ? "pause.fill" : "speaker.wave.2.fill")
+                    }
+                    .accessibilityLabel(L(audioPlayer.isPlaying && isAudioBarShowing
+                                          ? "Pause reading" : "Read aloud"))
+                }
+            }
         }
         .safeAreaInset(edge: .bottom) {
             if isAnnotating {
                 annotateBar
+            } else if isAudioBarShowing {
+                ReadAloudBar(player: audioPlayer) {
+                    audioPlayer.stop()
+                }
             }
         }
         .confirmationDialog(L("Clear this drawing?"), isPresented: $showClearDrawingConfirm, titleVisibility: .visible) {
@@ -320,6 +348,8 @@ struct ArticleReaderView: View {
         }
         .onDisappear {
             saveDrawing()
+            // Read Aloud never follows the user out of the story.
+            audioPlayer.stop()
         }
     }
 
