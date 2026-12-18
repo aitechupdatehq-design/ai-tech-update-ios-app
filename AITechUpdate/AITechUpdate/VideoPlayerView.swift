@@ -46,14 +46,23 @@ struct YouTubePlayerView: UIViewRepresentable {
     final class Coordinator: NSObject, WKNavigationDelegate {
         var loadedVideoID: String?
 
-        // 3.1 (security item 5): the player WebView may navigate only
-        // within YouTube's own hosts. The embed shell itself loads from
-        // a string (about:blank), the iframe lives on
-        // youtube-nocookie.com, and in-player links resolve on
-        // youtube.com — anything else is refused in a subframe and
-        // handed to the system browser from the main frame, so a
-        // compromised embed can never walk the WebView somewhere
-        // arbitrary.
+        // 3.1 (security item 5), corrected Dec 18, 2026: the player
+        // WebView's MAIN frame may not wander — it may load only the
+        // embed shell itself and YouTube's own hosts; any other
+        // main-frame navigation (e.g. a link tap inside the player) is
+        // handed to the system browser, so a compromised embed can
+        // never walk the WebView somewhere arbitrary. Subframe
+        // navigations are the player's own business and are allowed:
+        // the embed runs helper frames on other Google hosts, and a
+        // subframe cannot take the view anywhere.
+        //
+        // The original version of this guard broke playback outright
+        // ("Videos won't play", Dec 15, 2026): it assumed the shell
+        // loads as about:blank, but the shell is loaded with
+        // baseURL = the channel website, so the shell's own main-frame
+        // load (aitechupdate.ca) matched no allowed host and was
+        // cancelled — the player never rendered at all. The shell's
+        // origin is therefore allowed explicitly below.
         func webView(_ webView: WKWebView,
                      decidePolicyFor navigationAction: WKNavigationAction,
                      decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
@@ -68,15 +77,23 @@ struct YouTubePlayerView: UIViewRepresentable {
             let host = url.host?.lowercased() ?? ""
             let isYouTube = host == "youtube.com" || host.hasSuffix(".youtube.com")
                 || host == "youtube-nocookie.com" || host.hasSuffix(".youtube-nocookie.com")
-            if isYouTube {
+            // The embed shell page itself, served from the channel
+            // website origin (see baseURL) — without this, the guard
+            // cancels the very page that hosts the player.
+            let isShellOrigin = host == Channel.websiteURL.host?.lowercased()
+            if isYouTube || isShellOrigin {
                 decisionHandler(.allow)
                 return
             }
-            if navigationAction.targetFrame?.isMainFrame == true {
-                #if os(iOS)
-                UIApplication.shared.open(url)
-                #endif
+            // Subframes belong to the embed (player internals, Google
+            // helper frames) — let them complete their navigations.
+            if let targetFrame = navigationAction.targetFrame, !targetFrame.isMainFrame {
+                decisionHandler(.allow)
+                return
             }
+            #if os(iOS)
+            UIApplication.shared.open(url)
+            #endif
             decisionHandler(.cancel)
         }
     }
