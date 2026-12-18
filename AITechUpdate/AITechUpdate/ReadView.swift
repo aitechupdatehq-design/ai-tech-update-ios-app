@@ -287,6 +287,14 @@ struct ArticleReaderView: View {
         .background(PencilInteractionAttacher(onGesture: { bookmarks.toggleArticle(article.id) }, onSqueeze: { toggleAnnotating() }))
         .navigationTitle(L("Article"))
         .navigationBarTitleDisplayMode(.inline)
+        // While annotating, the tab bar gives way to the drawing
+        // tools (see annotateBar below). The visibility is a pure
+        // function of isAnnotating, so every exit path restores the
+        // tab bar: toggling Annotate off, Done in the bar, the
+        // Pencil squeeze — and navigating away removes the modifier
+        // with the view. In the notification sheet there is no tab
+        // bar, so this is a no-op there.
+        .toolbar(isAnnotating ? .hidden : .visible, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 ShareLink(item: article.videoURL ?? Channel.websiteURL, subject: Text(article.title),
@@ -374,35 +382,42 @@ struct ArticleReaderView: View {
 
     /// The bar shown while annotating: the on-screen-markup caption,
     /// Undo and Clear for the canvas, and Done to save and scroll on.
+    /// While annotating the tab bar is hidden (see the body), so this
+    /// bar owns the bottom of the screen: the three actions spread
+    /// evenly across the full width with roomier padding instead of
+    /// the strip that used to share the bottom with the tab bar.
     private var annotateBar: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             Text(L("Drawings mark up what's on screen — scrolling is paused while you annotate."))
                 .font(.caption)
                 .foregroundColor(.secondaryText)
                 .multilineTextAlignment(.center)
-            HStack(spacing: 24) {
+            HStack(spacing: 0) {
                 Button {
                     canvasHandle.undo()
                 } label: {
                     Label(L("Undo"), systemImage: "arrow.uturn.backward")
+                        .frame(maxWidth: .infinity)
                 }
                 Button(role: .destructive) {
                     showClearDrawingConfirm = true
                 } label: {
                     Label(L("Clear"), systemImage: "trash")
+                        .frame(maxWidth: .infinity)
                 }
-                Spacer()
                 Button {
                     toggleAnnotating()
                 } label: {
                     Text(L("Done"))
                         .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity)
                 }
             }
             .foregroundColor(.accentText)
         }
         .padding(.horizontal)
-        .padding(.vertical, 10)
+        .padding(.top, 12)
+        .padding(.bottom, 18)
         .background(Color.cardBackground)
     }
 }
