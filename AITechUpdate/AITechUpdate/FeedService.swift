@@ -34,8 +34,9 @@ struct FeedItem: Decodable {
     let summary: String?
     let article: String?
     /// The channel's honesty label, when the feed carries one. Optional so
-    /// today's feed (which has no label field) still decodes; when it is
-    /// absent the label is derived from the category, as before.
+    /// a story without a label still decodes. A missing label is not treated
+    /// as Confirmed: Confirmed means the company announced it. Rumours stay
+    /// Rumour; every other unlabelled story is shown as Reported.
     let label: String?
     /// The story's own page on the website (feed v3), e.g.
     /// "https://aitechupdate.ca/#art-…". Optional so older feeds still
@@ -149,7 +150,7 @@ enum FeedMapping {
             if let feedLabel = item.label, !feedLabel.isEmpty {
                 resolvedLabel = feedLabel
             } else {
-                resolvedLabel = bucket(for: item.category) == .rumours ? "Rumour" : "Confirmed"
+                resolvedLabel = bucket(for: item.category) == .rumours ? "Rumour" : "Reported"
             }
             return Article(
                 id: item.id,

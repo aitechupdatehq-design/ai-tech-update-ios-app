@@ -216,6 +216,14 @@ struct ContentView: View {
             // UserDefaults cache are already in place, so nothing waits
             // on this).
             Task { await flags.refresh() }
+            // Cold launch never delivers a scenePhase change, so the
+            // lock has to engage here. The manager also starts locked
+            // when the setting is already on, which keeps content from
+            // flashing before this runs.
+            appLock.lockOnLaunch()
+            if appLock.isLocked {
+                Task { await appLock.authenticate() }
+            }
         }
         // 3.1 tweak 5: a light tap as the tab changes.
         .onChange(of: selectedTab) { _, _ in

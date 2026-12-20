@@ -16,11 +16,12 @@ struct WatchFeedItem: Decodable, Identifiable {
     let summary: String?
     let label: String?
 
-    /// The honesty label to show: the feed's own label when it carries one,
-    /// otherwise derived from the category.
+    /// The honesty label to show: the feed's own label when it carries one.
+    /// A missing label is Rumour only for the rumours category; otherwise
+    /// it is Reported, because Confirmed means the company announced it.
     var honestyLabel: String {
         if let label, !label.isEmpty { return label }
-        return category == "rumours" ? "Rumour" : "Confirmed"
+        return category == "rumours" || category == "rumors" ? "Rumour" : "Reported"
     }
 }
 
