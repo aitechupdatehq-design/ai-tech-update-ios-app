@@ -42,9 +42,8 @@ channels' videos anywhere in the app.
 ## Content
 
 Stories come from the channel's single content feed — the app fetches the
-live feed from the public `ai-tech-update-content` repo
-(`content.json`) and falls back to its bundled stories when offline, so the
-app and the website never drift apart.
+live `content.json` from Supabase storage and falls back to its bundled
+stories when offline, so the app and the website never drift apart.
 
 ## Project facts
 

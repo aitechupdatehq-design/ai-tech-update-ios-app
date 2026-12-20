@@ -35,6 +35,25 @@ struct SettingsView: View {
     /// to the primary one when the app is reinstalled — Clear Cache below
     /// re-applies it. The icon picker itself lives on the More tab only.
 
+    /// Turning the lock on first proves the device can unlock it.
+    /// A cancelled or failed prompt leaves the setting off, so the
+    /// lock cannot be armed by someone who cannot open it.
+    private var appLockBinding: Binding<Bool> {
+        Binding(
+            get: { appLockEnabled },
+            set: { newValue in
+                if newValue {
+                    Task {
+                        let allowed = await AppLockManager.verifyUnlockCapability()
+                        appLockEnabled = allowed
+                    }
+                } else {
+                    appLockEnabled = false
+                }
+            }
+        )
+    }
+
     /// Turning alerts on is also the moment to ask for notification
     /// permission — the only honest time to ask.
     private var alertsBinding: Binding<Bool> {
@@ -96,7 +115,7 @@ struct SettingsView: View {
 
                 // 3.1 (security item 4): the optional app lock.
                 Section {
-                    Toggle(L("App lock"), isOn: $appLockEnabled)
+                    Toggle(L("App lock"), isOn: appLockBinding)
                         .foregroundColor(.primaryText)
                     Text(L("When on, the app asks for Face ID or Touch ID after a minute in the background, and hides its content in the app switcher."))
                         .font(.caption)

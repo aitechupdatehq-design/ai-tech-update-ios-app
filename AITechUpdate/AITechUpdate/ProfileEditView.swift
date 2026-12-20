@@ -168,7 +168,7 @@ struct ProfileEditView: View {
                 displayName = suggestedName
             }
         }
-        .onChange(of: photoItem) { newItem in
+        .onChange(of: photoItem) { _, newItem in
             guard let newItem else { return }
             Task { await uploadPhoto(newItem) }
         }

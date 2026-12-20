@@ -29,6 +29,15 @@ final class AppLockManager: ObservableObject {
 
     private var backgroundedAt: Date?
 
+    init() {
+        // Lock before the first frame. onAppear is too late: the tabs
+        // would already have drawn, and a force-quit relaunch would
+        // flash stories before the shield appeared.
+        if UserDefaults.standard.bool(forKey: Self.enabledKey) {
+            isLocked = true
+        }
+    }
+
     var isEnabled: Bool {
         UserDefaults.standard.bool(forKey: Self.enabledKey)
     }

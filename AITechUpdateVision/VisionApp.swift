@@ -22,7 +22,7 @@ struct VisionFeedItem: Decodable, Identifiable {
 
     var honestyLabel: String {
         if let label, !label.isEmpty { return label }
-        return category == "rumours" ? "Rumour" : "Confirmed"
+        return category == "rumours" || category == "rumors" ? "Rumour" : "Reported"
     }
 
     /// The YouTube ID when it has the shape of a real one
@@ -131,10 +131,30 @@ struct VisionVideoView: UIViewRepresentable {
         // updateUIView for any state change, and reloading
         // unconditionally restarted the embed every time (the iOS
         // player guards the same way).
-        guard context.coordinator.loadedVideoID != youtubeId,
-              let url = URL(string: "https://www.youtube.com/embed/\(youtubeId)") else { return }
+        //
+        // A bare embed URL has no usable referer, and YouTube then
+        // refuses playback (error 153). The iframe is served from the
+        // channel website, the same arrangement the iPhone player uses.
+        guard context.coordinator.loadedVideoID != youtubeId else { return }
         context.coordinator.loadedVideoID = youtubeId
-        uiView.load(URLRequest(url: url))
+        let html = """
+        <!DOCTYPE html>
+        <html>
+        <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+        <style>
+          html, body { margin: 0; padding: 0; background: #000; height: 100%; }
+          iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+        </style>
+        </head>
+        <body>
+        <iframe src="https://www.youtube-nocookie.com/embed/\(youtubeId)?playsinline=1&rel=0&modestbranding=1"
+                allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen></iframe>
+        </body>
+        </html>
+        """
+        uiView.loadHTMLString(html, baseURL: URL(string: "https://aitechupdate.ca"))
     }
 }
 
