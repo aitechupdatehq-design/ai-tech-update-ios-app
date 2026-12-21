@@ -223,9 +223,15 @@ workflows:
           exit $status
       - name: Export Mac installer package
         script: |
-          PROFILE_FILE=$(ls "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.provisionprofile "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision 2>/dev/null | head -1)
-          if [ -z "$PROFILE_FILE" ]; then echo "ERROR: no provisioning profile found on this machine"; exit 1; fi
-          PROFILE_NAME=$(security cms -D -i "$PROFILE_FILE" | plutil -extract Name raw -)
+          PROFILE_NAME=""
+          for f in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.provisionprofile "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision; do
+            [ -f "$f" ] || continue
+            APPID=$(security cms -D -i "$f" 2>/dev/null | plutil -extract Entitlements.application-identifier raw - 2>/dev/null)
+            case "$APPID" in
+              *".$BUNDLE_ID") PROFILE_NAME=$(security cms -D -i "$f" | plutil -extract Name raw -); break ;;
+            esac
+          done
+          if [ -z "$PROFILE_NAME" ]; then echo "ERROR: no provisioning profile for $BUNDLE_ID found on this machine"; exit 1; fi
           echo "Using provisioning profile: $PROFILE_NAME"
           cat > build/mac/ExportOptions.plist <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
