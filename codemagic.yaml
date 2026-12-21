@@ -1,3 +1,15 @@
+# ============================================================================
+# codemagic.yaml — ai-tech-update-ios-app
+# Platform route change assembled Dec 21, 2026 (Andrew's direction):
+# Mac / Vision / tvOS build through Codemagic, not GitHub Actions.
+#   - mac-appstore-build: NATIVE macOS (scheme AITechUpdateMac) — replaces
+#     the Dec 4, 2026 Mac Catalyst block of the same name.
+#   - vision-appstore-build: NEW (scheme AITechUpdateVision).
+#   - tv-appstore-build: NEW (scheme AITechUpdateTV).
+# See codemagic-final/LANDING.md in the platform-builds prep folder for the
+# full change list, prerequisites, and trigger instructions.
+# ============================================================================
+
 workflows:
   adhoc-build:
     name: Ad Hoc Build (Diawi)
@@ -150,8 +162,15 @@ workflows:
       - vision-shot.png
       - watch-shot.png
 
+  # --------------------------------------------------------------------------
+  # REPLACES the existing Catalyst `mac-appstore-build` block on main.
+  # Native macOS app: scheme AITechUpdateMac, bundle ID com.aitechupdate.app
+  # (same ID as iOS, so the .pkg lands in the same App Store Connect record).
+  # Depends on the AITechUpdateMac target + a SHARED AITechUpdateMac scheme
+  # existing in the project first — see NOTES.md.
+  # --------------------------------------------------------------------------
   mac-appstore-build:
-    name: Mac App Store Build
+    name: Mac App Store Build (Native)
     instance_type: mac_mini_m2
     max_build_duration: 60
     integrations:
@@ -162,9 +181,8 @@ workflows:
         - default
       vars:
         XCODE_PROJECT: "AITechUpdate/AITechUpdate.xcodeproj"
-        XCODE_SCHEME: "AITechUpdate"
+        XCODE_SCHEME: "AITechUpdateMac"
         BUNDLE_ID: "com.aitechupdate.app"
-        WIDGET_BUNDLE_ID: "com.aitechupdate.app.widget"
         APPLE_TEAM_ID: "UR8P8Z78X8"
     scripts:
       - name: Set up keychain
@@ -172,12 +190,6 @@ workflows:
       - name: Fetch Mac App Store signing files
         script: |
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
-            --platform MAC_OS \
-            --type MAC_APP_STORE \
-            --create
-      - name: Fetch widget Mac App Store signing files
-        script: |
-          app-store-connect fetch-signing-files "$WIDGET_BUNDLE_ID" \
             --platform MAC_OS \
             --type MAC_APP_STORE \
             --create
@@ -189,7 +201,7 @@ workflows:
         script: keychain add-certificates
       - name: Apply provisioning profiles
         script: xcode-project use-profiles
-      - name: Archive Mac Catalyst app
+      - name: Archive native Mac app
         script: |
           set +e
           mkdir -p build/mac
@@ -198,8 +210,8 @@ workflows:
             -project "$XCODE_PROJECT" \
             -scheme "$XCODE_SCHEME" \
             -configuration Release \
-            -destination "generic/platform=macOS,variant=Mac Catalyst" \
-            -archivePath build/mac/AITechUpdate.xcarchive \
+            -destination "generic/platform=macOS" \
+            -archivePath build/mac/AITechUpdateMac.xcarchive \
             2>&1 | tee build/mac/archive.log
           status=$?
           if [ $status -ne 0 ]; then
@@ -238,7 +250,7 @@ workflows:
           </plist>
           EOF
           xcodebuild -exportArchive \
-            -archivePath build/mac/AITechUpdate.xcarchive \
+            -archivePath build/mac/AITechUpdateMac.xcarchive \
             -exportPath build/mac/pkg \
             -exportOptionsPlist build/mac/ExportOptions.plist
     artifacts:
@@ -247,3 +259,206 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
+
+  # --------------------------------------------------------------------------
+  # NEW — append under `workflows:` in codemagic.yaml.
+  # visionOS App Store build for the standalone AITechUpdateVision target
+  # (bundle ID com.aitechupdate.app.vision). Same archive/export shape as the
+  # Mac workflow; signing uses an IOS_APP_STORE profile for the vision bundle
+  # ID (Codemagic's fetch-signing-files has no VISION_OS platform/type — the
+  # profile Apple issues for an xros bundle ID carries XROS in its Platform
+  # list). Requires codemagic-cli-tools >= 0.71.0 at publish time and a
+  # pre-created App Store Connect app record for the vision bundle ID —
+  # see NOTES.md.
+  # --------------------------------------------------------------------------
+  vision-appstore-build:
+    name: Vision App Store Build
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: codemagic
+    environment:
+      xcode: latest
+      groups:
+        - default
+      vars:
+        XCODE_PROJECT: "AITechUpdate/AITechUpdate.xcodeproj"
+        XCODE_SCHEME: "AITechUpdateVision"
+        BUNDLE_ID: "com.aitechupdate.app.vision"
+        APPLE_TEAM_ID: "UR8P8Z78X8"
+    scripts:
+      - name: Show Codemagic CLI tools version
+        script: app-store-connect --version
+      - name: Set up keychain
+        script: keychain initialize
+      - name: Fetch Vision App Store signing files
+        script: |
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+      - name: Add certificates to keychain
+        script: keychain add-certificates
+      - name: Apply provisioning profiles
+        script: xcode-project use-profiles
+      - name: Archive visionOS app
+        script: |
+          set +e
+          mkdir -p build/vision
+          set -o pipefail
+          xcodebuild archive \
+            -project "$XCODE_PROJECT" \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Release \
+            -destination "generic/platform=visionOS" \
+            -archivePath build/vision/AITechUpdateVision.xcarchive \
+            2>&1 | tee build/vision/archive.log
+          status=$?
+          if [ $status -ne 0 ]; then
+            echo "=== ALL COMPILER ERRORS (unique) ==="
+            grep -h "error:" build/vision/archive.log | sort | uniq -c | sort -rn
+            echo "=== FAILED BUILD COMMANDS ==="
+            grep -h "The following build commands failed" build/vision/archive.log | head -20
+          fi
+          exit $status
+      - name: Export visionOS ipa
+        script: |
+          PROFILE_FILE=$(ls "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision 2>/dev/null | head -1)
+          PROFILE_NAME=$(security cms -D -i "$PROFILE_FILE" | plutil -extract Name raw -)
+          echo "Using provisioning profile: $PROFILE_NAME"
+          cat > build/vision/ExportOptions.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>export</string>
+            <key>teamID</key>
+            <string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>stripSwiftSymbols</key>
+            <true/>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>$BUNDLE_ID</key>
+              <string>$PROFILE_NAME</string>
+            </dict>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath build/vision/AITechUpdateVision.xcarchive \
+            -exportPath build/vision/ipa \
+            -exportOptionsPlist build/vision/ExportOptions.plist
+    artifacts:
+      - build/vision/ipa/*.ipa
+      - build/vision/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+
+  # --------------------------------------------------------------------------
+  # NEW — added Dec 21, 2026 with the Codemagic route change.
+  # tvOS App Store build for the standalone AITechUpdateTV target
+  # (bundle ID com.aitechupdate.app.tv). Same archive/export shape as the
+  # Vision workflow. Signing follows the same researched pattern:
+  # fetch-signing-files has no TV_OS --platform value (the CLI's --platform
+  # enumeration is IOS / MAC_OS / UNIVERSAL / SERVICES — same gap as
+  # visionOS), but a dedicated profile type exists, so this fetches with
+  # --type TVOS_APP_STORE and no --platform flag; the profile Apple issues
+  # for the tvOS bundle ID is the App Store profile Xcode expects.
+  # Depends on the AITechUpdateTV target + a SHARED AITechUpdateTV scheme
+  # existing in the project, and on a pre-created App Store Connect app
+  # record for the TV bundle ID — see LANDING.md.
+  # --------------------------------------------------------------------------
+  tv-appstore-build:
+    name: TV App Store Build
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: codemagic
+    environment:
+      xcode: latest
+      groups:
+        - default
+      vars:
+        XCODE_PROJECT: "AITechUpdate/AITechUpdate.xcodeproj"
+        XCODE_SCHEME: "AITechUpdateTV"
+        BUNDLE_ID: "com.aitechupdate.app.tv"
+        APPLE_TEAM_ID: "UR8P8Z78X8"
+    scripts:
+      - name: Show Codemagic CLI tools version
+        script: app-store-connect --version
+      - name: Set up keychain
+        script: keychain initialize
+      - name: Fetch TV App Store signing files
+        script: |
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type TVOS_APP_STORE \
+            --create
+      - name: Add certificates to keychain
+        script: keychain add-certificates
+      - name: Apply provisioning profiles
+        script: xcode-project use-profiles
+      - name: Archive tvOS app
+        script: |
+          set +e
+          mkdir -p build/tv
+          set -o pipefail
+          xcodebuild archive \
+            -project "$XCODE_PROJECT" \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Release \
+            -destination "generic/platform=tvOS" \
+            -archivePath build/tv/AITechUpdateTV.xcarchive \
+            2>&1 | tee build/tv/archive.log
+          status=$?
+          if [ $status -ne 0 ]; then
+            echo "=== ALL COMPILER ERRORS (unique) ==="
+            grep -h "error:" build/tv/archive.log | sort | uniq -c | sort -rn
+            echo "=== FAILED BUILD COMMANDS ==="
+            grep -h "The following build commands failed" build/tv/archive.log | head -20
+          fi
+          exit $status
+      - name: Export tvOS ipa
+        script: |
+          PROFILE_FILE=$(ls "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision 2>/dev/null | head -1)
+          PROFILE_NAME=$(security cms -D -i "$PROFILE_FILE" | plutil -extract Name raw -)
+          echo "Using provisioning profile: $PROFILE_NAME"
+          cat > build/tv/ExportOptions.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>export</string>
+            <key>teamID</key>
+            <string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>stripSwiftSymbols</key>
+            <true/>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>$BUNDLE_ID</key>
+              <string>$PROFILE_NAME</string>
+            </dict>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath build/tv/AITechUpdateTV.xcarchive \
+            -exportPath build/tv/ipa \
+            -exportOptionsPlist build/tv/ExportOptions.plist
+    artifacts:
+      - build/tv/ipa/*.ipa
+      - build/tv/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
