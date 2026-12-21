@@ -184,6 +184,14 @@ struct ContentView: View {
                         }
                     }
             }
+            // The sheet is outside the tab view, so it does not inherit
+            // the stores the reader reads. Without them the reader
+            // crashes as soon as it asks whether Read Aloud is available.
+            .environmentObject(store)
+            .environmentObject(membership)
+            .environmentObject(bookmarks)
+            .environmentObject(auth)
+            .environmentObject(flags)
         }
         .sheet(item: $routedVideo) { video in
             NavigationStack {
@@ -200,8 +208,21 @@ struct ContentView: View {
                         ArticleReaderView(article: next)
                     }
             }
+            .environmentObject(store)
+            .environmentObject(membership)
+            .environmentObject(bookmarks)
+            .environmentObject(auth)
+            .environmentObject(flags)
         }
         .onAppear {
+            // Cold launch never delivers a scenePhase change, so the
+            // lock has to engage here, before any story sheet is
+            // presented. Those sheets sit above the privacy shield.
+            appLock.lockOnLaunch()
+            if appLock.isLocked {
+                hideStoriesWhileLocked()
+                Task { await appLock.authenticate() }
+            }
             consumePendingAction()
             collectPendingStoryTap()
             resolvePendingStoryTap()
@@ -216,14 +237,6 @@ struct ContentView: View {
             // UserDefaults cache are already in place, so nothing waits
             // on this).
             Task { await flags.refresh() }
-            // Cold launch never delivers a scenePhase change, so the
-            // lock has to engage here. The manager also starts locked
-            // when the setting is already on, which keeps content from
-            // flashing before this runs.
-            appLock.lockOnLaunch()
-            if appLock.isLocked {
-                Task { await appLock.authenticate() }
-            }
         }
         // 3.1 tweak 5: a light tap as the tab changes.
         .onChange(of: selectedTab) { _, _ in
@@ -241,20 +254,22 @@ struct ContentView: View {
             // initial active phase, and the launch refresh covers it.
             sceneIsActive = (phase == .active)
             if phase == .active {
+                // 3.1: flags re-read on every foreground return, so a
+                // rollout change lands without a relaunch; the app
+                // lock checks its background clock and, if it locked,
+                // prompts right away. A story sheet is dismissed first
+                // so it cannot sit above the shield.
+                Task { await flags.refresh() }
+                appLock.noteForeground()
+                if appLock.isLocked {
+                    hideStoriesWhileLocked()
+                    Task { await appLock.authenticate() }
+                }
                 consumePendingAction()
                 collectPendingStoryTap()
                 resolvePendingStoryTap()
                 Task { await store.refreshOnForeground() }
                 store.startAutoRefreshLoop()
-                // 3.1: flags re-read on every foreground return, so a
-                // rollout change lands without a relaunch; the app
-                // lock checks its background clock and, if it locked,
-                // prompts right away.
-                Task { await flags.refresh() }
-                appLock.noteForeground()
-                if appLock.isLocked {
-                    Task { await appLock.authenticate() }
-                }
             } else {
                 store.stopAutoRefreshLoop()
                 if phase == .background {
@@ -270,6 +285,13 @@ struct ContentView: View {
         }
         .onChange(of: store.videos) { _, _ in
             resolvePendingStoryTap()
+        }
+        .onChange(of: appLock.isLocked) { _, locked in
+            if locked {
+                hideStoriesWhileLocked()
+            } else {
+                resolvePendingStoryTap()
+            }
         }
     }
 
@@ -312,7 +334,15 @@ struct ContentView: View {
     /// back to the Home feed and drop the tap, rather than holding it
     /// forever. Setup comes first — a tap that arrives before the
     /// first-launch walkthrough is finished waits for a later pass.
+    /// Story sheets are presented above the privacy shield, so a
+    /// locked app must not keep one on screen.
+    private func hideStoriesWhileLocked() {
+        routedArticle = nil
+        routedVideo = nil
+    }
+
     private func resolvePendingStoryTap() {
+        guard !appLock.isLocked else { return }
         guard let tap = pendingStoryTap else { return }
         guard hasCompletedSetup || isScreenshotRun else { return }
         if tap.storyType != "video" && tap.storyType != "short",
