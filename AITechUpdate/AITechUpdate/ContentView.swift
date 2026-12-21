@@ -41,6 +41,10 @@ struct ContentView: View {
     @State private var pendingStoryTap: NotificationsManager.PendingStoryTap?
     @State private var routedArticle: Article?
     @State private var routedVideo: Video?
+    /// Story sheets sit above the privacy shield, so they are dismissed
+    /// while the shield is up and restored when it comes down unlocked.
+    @State private var shieldedArticle: Article?
+    @State private var shieldedVideo: Video?
 
     /// Tab indices, in TabView order.
     private enum Tab {
@@ -220,7 +224,7 @@ struct ContentView: View {
             // presented. Those sheets sit above the privacy shield.
             appLock.lockOnLaunch()
             if appLock.isLocked {
-                hideStoriesWhileLocked()
+                hideStoriesForPrivacyShield()
                 Task { await appLock.authenticate() }
             }
             consumePendingAction()
@@ -262,8 +266,10 @@ struct ContentView: View {
                 Task { await flags.refresh() }
                 appLock.noteForeground()
                 if appLock.isLocked {
-                    hideStoriesWhileLocked()
+                    hideStoriesForPrivacyShield()
                     Task { await appLock.authenticate() }
+                } else {
+                    restoreStoriesAfterShield()
                 }
                 consumePendingAction()
                 collectPendingStoryTap()
@@ -271,6 +277,12 @@ struct ContentView: View {
                 Task { await store.refreshOnForeground() }
                 store.startAutoRefreshLoop()
             } else {
+                // The shield covers the tabs, but a story sheet is
+                // presented above it. Dismiss the sheet in this same
+                // pass so the switcher snapshot cannot show the story.
+                if appLock.isEnabled {
+                    hideStoriesForPrivacyShield()
+                }
                 store.stopAutoRefreshLoop()
                 if phase == .background {
                     appLock.noteBackground()
@@ -288,8 +300,9 @@ struct ContentView: View {
         }
         .onChange(of: appLock.isLocked) { _, locked in
             if locked {
-                hideStoriesWhileLocked()
+                hideStoriesForPrivacyShield()
             } else {
+                restoreStoriesAfterShield()
                 resolvePendingStoryTap()
             }
         }
@@ -334,15 +347,35 @@ struct ContentView: View {
     /// back to the Home feed and drop the tap, rather than holding it
     /// forever. Setup comes first — a tap that arrives before the
     /// first-launch walkthrough is finished waits for a later pass.
-    /// Story sheets are presented above the privacy shield, so a
-    /// locked app must not keep one on screen.
-    private func hideStoriesWhileLocked() {
+    /// Story sheets are presented above the privacy shield, so they
+    /// come down whenever the shield is up — locked, or merely
+    /// inactive with App Lock on. The open story is kept so a return
+    /// inside the grace period can put it back.
+    private func hideStoriesForPrivacyShield() {
+        if let routedArticle {
+            shieldedArticle = routedArticle
+        }
+        if let routedVideo {
+            shieldedVideo = routedVideo
+        }
         routedArticle = nil
         routedVideo = nil
     }
 
+    private func restoreStoriesAfterShield() {
+        guard sceneIsActive, !appLock.isLocked else { return }
+        if let shieldedArticle {
+            routedArticle = shieldedArticle
+            self.shieldedArticle = nil
+        }
+        if let shieldedVideo {
+            routedVideo = shieldedVideo
+            self.shieldedVideo = nil
+        }
+    }
+
     private func resolvePendingStoryTap() {
-        guard !appLock.isLocked else { return }
+        guard !showPrivacyShield else { return }
         guard let tap = pendingStoryTap else { return }
         guard hasCompletedSetup || isScreenshotRun else { return }
         if tap.storyType != "video" && tap.storyType != "short",
