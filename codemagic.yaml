@@ -512,3 +512,80 @@ workflows:
       app_store_connect:
         auth: integration
         submit_to_testflight: true
+
+  tv-screenshots:
+    name: TV Screenshots Capture
+    instance_type: mac_mini_m4
+    integrations:
+      app_store_connect: codemagic
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install the App Store Connect API key for fastlane
+        script: |
+          mkdir -p ~/private_keys
+          printf '%s' "$APP_STORE_CONNECT_PRIVATE_KEY" > ~/private_keys/AuthKey_${APP_STORE_CONNECT_KEY_IDENTIFIER}.p8
+          echo "ASC_KEY_ID=${APP_STORE_CONNECT_KEY_IDENTIFIER}" >> $CM_ENV
+          echo "ASC_ISSUER_ID=${APP_STORE_CONNECT_ISSUER_ID}" >> $CM_ENV
+      - name: Boot the Apple TV simulator
+        script: |
+          RUNTIME=$(xcrun simctl list runtimes --json | python3 -c "
+          import json,sys
+          rs=[r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and 'tvOS' in r['name']]
+          print(sorted(rs, key=lambda r: r['version'])[-1]['identifier'])
+          ")
+          UDID=$(xcrun simctl list devices available --json | python3 -c "
+          import json,sys
+          data=json.load(sys.stdin)
+          for runtime, devs in data['devices'].items():
+              if 'tvOS' not in runtime: continue
+              for d in devs:
+                  if 'Apple TV' in d['name']:
+                      print(d['udid']); sys.exit(0)
+          ")
+          if [ -z "$UDID" ]; then
+            DEVTYPE=$(xcrun simctl list devicetypes --json | python3 -c "
+          import json,sys
+          for t in json.load(sys.stdin)['devicetypes']:
+              if t['name'].startswith('Apple TV 4K'):
+                  print(t['identifier']); break
+          ")
+            UDID=$(xcrun simctl create "Apple TV 4K" "$DEVTYPE" "$RUNTIME")
+          fi
+          echo "TV_UDID=$UDID" >> $CM_ENV
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+      - name: Build the TV app for the simulator
+        script: |
+          set -o pipefail
+          xcodebuild build \
+            -project AITechUpdate/AITechUpdate.xcodeproj \
+            -scheme AITechUpdateTV \
+            -destination "generic/platform=tvOS Simulator" \
+            -derivedDataPath "$CM_BUILD_DIR/tv-dd" \
+            CODE_SIGNING_ALLOWED=NO | tee tv-build.log
+      - name: Install, launch and capture the home screen
+        script: |
+          APP_PATH=$(find "$CM_BUILD_DIR/tv-dd/Build/Products" -name "AITechUpdateTV.app" -maxdepth 3 | head -1)
+          echo "App: $APP_PATH"
+          xcrun simctl install "$TV_UDID" "$APP_PATH"
+          xcrun simctl launch "$TV_UDID" com.aitechupdate.app || true
+          sleep 10
+          xcrun simctl launch "$TV_UDID" com.aitechupdate.app || true
+          sleep 5
+          mkdir -p fastlane/screenshots-tv/en-CA
+          xcrun simctl io "$TV_UDID" screenshot fastlane/screenshots-tv/en-CA/01-home.png
+          W=$(sips -g pixelWidth fastlane/screenshots-tv/en-CA/01-home.png | awk '/pixelWidth/{print $2}')
+          H=$(sips -g pixelHeight fastlane/screenshots-tv/en-CA/01-home.png | awk '/pixelHeight/{print $2}')
+          echo "Screenshot: ${W}x${H}"
+          case "${W}x${H}" in
+            1920x1080|3840x2160) echo "Accepted tvOS screenshot size." ;;
+            *) echo "ERROR: screenshot is ${W}x${H}, not an accepted tvOS size"; exit 1 ;;
+          esac
+      - name: Upload TV screenshots to App Store Connect
+        script: |
+          bundle install --jobs 4 --retry 3
+          bundle exec fastlane shots_tv
+    artifacts:
+      - fastlane/screenshots-tv/**/*.png
+      - tv-build.log
