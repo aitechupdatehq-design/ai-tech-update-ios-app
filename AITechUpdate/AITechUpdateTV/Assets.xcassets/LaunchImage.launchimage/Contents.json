@@ -1,0 +1,16 @@
+{
+ "images": [
+  {
+   "extent": "full-screen",
+   "filename": "launch.png",
+   "idiom": "tv",
+   "minimum-system-version": "17.0",
+   "orientation": "landscape",
+   "scale": "1x"
+  }
+ ],
+ "info": {
+  "author": "xcode",
+  "version": 1
+ }
+}
