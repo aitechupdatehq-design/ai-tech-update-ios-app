@@ -303,6 +303,7 @@ struct ContentView: View {
                 hideStoriesForPrivacyShield()
             } else {
                 restoreStoriesAfterShield()
+                collectPendingStoryTap()
                 resolvePendingStoryTap()
             }
         }
@@ -336,6 +337,10 @@ struct ContentView: View {
     /// hold the story yet.
     private func collectPendingStoryTap() {
         guard pendingStoryTap == nil else { return }
+        // Leave the tap in defaults while the shield is up. Taking it
+        // now would keep it only in memory, and a kill before unlock
+        // would drop the story the notification announced.
+        guard !showPrivacyShield else { return }
         pendingStoryTap = NotificationsManager.takePendingStoryTap()
     }
 
