@@ -285,7 +285,7 @@ workflows:
       vars:
         XCODE_PROJECT: "AITechUpdate/AITechUpdate.xcodeproj"
         XCODE_SCHEME: "AITechUpdateVision"
-        BUNDLE_ID: "com.aitechupdate.app.vision"
+        BUNDLE_ID: "com.aitechupdate.app"
         APPLE_TEAM_ID: "UR8P8Z78X8"
     scripts:
       - name: Show Codemagic CLI tools version
@@ -323,9 +323,19 @@ workflows:
           exit $status
       - name: Export visionOS ipa
         script: |
-          PROFILE_FILE=$(ls "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.provisionprofile "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision 2>/dev/null | head -1)
-          if [ -z "$PROFILE_FILE" ]; then echo "ERROR: no provisioning profile found on this machine"; exit 1; fi
-          PROFILE_NAME=$(security cms -D -i "$PROFILE_FILE" | plutil -extract Name raw -)
+          PROFILE_NAME=""
+          for f in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.provisionprofile "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision; do
+            [ -f "$f" ] || continue
+            PLAT=$(security cms -D -i "$f" 2>/dev/null | plutil -extract Platform json -o - - 2>/dev/null | tr 'A-Z' 'a-z')
+            case "$PLAT" in
+              *vision*|*xros*) PROFILE_NAME=$(security cms -D -i "$f" | plutil -extract Name raw -); break ;;
+            esac
+          done
+          if [ -z "$PROFILE_NAME" ]; then
+            PROFILE_FILE=$(ls "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.provisionprofile "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision 2>/dev/null | head -1)
+            if [ -n "$PROFILE_FILE" ]; then PROFILE_NAME=$(security cms -D -i "$PROFILE_FILE" | plutil -extract Name raw -); fi
+          fi
+          if [ -z "$PROFILE_NAME" ]; then echo "ERROR: no provisioning profile found on this machine"; exit 1; fi
           echo "Using provisioning profile: $PROFILE_NAME"
           cat > build/vision/ExportOptions.plist <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
@@ -389,7 +399,7 @@ workflows:
       vars:
         XCODE_PROJECT: "AITechUpdate/AITechUpdate.xcodeproj"
         XCODE_SCHEME: "AITechUpdateTV"
-        BUNDLE_ID: "com.aitechupdate.app.tv"
+        BUNDLE_ID: "com.aitechupdate.app"
         APPLE_TEAM_ID: "UR8P8Z78X8"
     scripts:
       - name: Show Codemagic CLI tools version
@@ -427,9 +437,19 @@ workflows:
           exit $status
       - name: Export tvOS ipa
         script: |
-          PROFILE_FILE=$(ls "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.provisionprofile "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision 2>/dev/null | head -1)
-          if [ -z "$PROFILE_FILE" ]; then echo "ERROR: no provisioning profile found on this machine"; exit 1; fi
-          PROFILE_NAME=$(security cms -D -i "$PROFILE_FILE" | plutil -extract Name raw -)
+          PROFILE_NAME=""
+          for f in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.provisionprofile "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision; do
+            [ -f "$f" ] || continue
+            PLAT=$(security cms -D -i "$f" 2>/dev/null | plutil -extract Platform json -o - - 2>/dev/null | tr 'A-Z' 'a-z')
+            case "$PLAT" in
+              *tvos*) PROFILE_NAME=$(security cms -D -i "$f" | plutil -extract Name raw -); break ;;
+            esac
+          done
+          if [ -z "$PROFILE_NAME" ]; then
+            PROFILE_FILE=$(ls "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.provisionprofile "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision 2>/dev/null | head -1)
+            if [ -n "$PROFILE_FILE" ]; then PROFILE_NAME=$(security cms -D -i "$PROFILE_FILE" | plutil -extract Name raw -); fi
+          fi
+          if [ -z "$PROFILE_NAME" ]; then echo "ERROR: no provisioning profile found on this machine"; exit 1; fi
           echo "Using provisioning profile: $PROFILE_NAME"
           cat > build/tv/ExportOptions.plist <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
