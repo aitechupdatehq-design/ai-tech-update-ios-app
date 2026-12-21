@@ -67,7 +67,7 @@ platform :ios do
   desc "Upload tvOS screenshots from fastlane/screenshots-tv (main record, tvOS platform)"
   lane :shots_tv do
     deliver(
-      api_key: <redacted>
+            api_key: asc_api_key,
       app_identifier: "com.aitechupdate.app",
       platform: "tvos",
       screenshots_path: "./fastlane/screenshots-tv",
