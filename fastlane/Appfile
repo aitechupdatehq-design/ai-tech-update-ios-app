@@ -1,0 +1,6 @@
+# AI Tech Update — main App Store Connect app record.
+# The Mac app shares this bundle ID (same ASC record, macOS platform).
+# The Vision app is a SEPARATE record: com.aitechupdate.app.vision —
+# the shots_vision lane overrides app_identifier for that run.
+app_identifier("com.aitechupdate.app")
+team_id("UR8P8Z78X8")

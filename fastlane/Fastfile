@@ -1,0 +1,83 @@
+# AI Tech Update — screenshot upload lanes.
+# One deliver run per platform (deliver only uploads one platform
+# per run). Auth is the App Store Connect API key the workflow wrote
+# to ~/private_keys, passed in via ASC_KEY_ID / ASC_ISSUER_ID env.
+default_platform(:ios)
+
+def asc_api_key
+  app_store_connect_api_key(
+    key_id: ENV.fetch("ASC_KEY_ID"),
+    issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+    key_filepath: File.expand_path("~/private_keys/AuthKey_#{ENV.fetch('ASC_KEY_ID')}.p8"),
+    in_house: false
+  )
+end
+
+platform :ios do
+  desc "Upload iPhone/iPad screenshots from fastlane/screenshots (1320x2868 set)"
+  lane :shots_ios do
+    deliver(
+      api_key: asc_api_key,
+      app_identifier: "com.aitechupdate.app",
+      platform: "ios",
+      screenshots_path: "./fastlane/screenshots",
+      skip_binary_upload: true,
+      skip_metadata: true,
+      skip_screenshots: false,
+      overwrite_screenshots: true,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
+      force: true
+    )
+  end
+
+  desc "Upload macOS screenshots from fastlane/screenshots-mac (same ASC record as iOS)"
+  lane :shots_mac do
+    deliver(
+      api_key: asc_api_key,
+      app_identifier: "com.aitechupdate.app",
+      platform: "osx",
+      screenshots_path: "./fastlane/screenshots-mac",
+      skip_binary_upload: true,
+      skip_metadata: true,
+      skip_screenshots: false,
+      overwrite_screenshots: true,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
+      force: true
+    )
+  end
+
+  desc "Upload visionOS screenshots from fastlane/screenshots-vision (main record, xros platform)"
+  lane :shots_vision do
+    deliver(
+      api_key: asc_api_key,
+      app_identifier: "com.aitechupdate.app",
+      platform: "xros",
+      screenshots_path: "./fastlane/screenshots-vision",
+      skip_binary_upload: true,
+      skip_metadata: true,
+      skip_screenshots: false,
+      overwrite_screenshots: true,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
+      force: true
+    )
+  end
+  desc "Upload tvOS screenshots from fastlane/screenshots-tv (main record, tvOS platform)"
+  lane :shots_tv do
+    deliver(
+      api_key: <redacted>
+      app_identifier: "com.aitechupdate.app",
+      platform: "tvos",
+      screenshots_path: "./fastlane/screenshots-tv",
+      skip_binary_upload: true,
+      skip_metadata: true,
+      skip_screenshots: false,
+      overwrite_screenshots: true,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
+      force: true
+    )
+  end
+end

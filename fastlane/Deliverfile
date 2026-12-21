@@ -1,0 +1,12 @@
+# Shared deliver defaults for every platform lane in the Fastfile.
+# Screenshots only: never upload a binary, never submit for review.
+# Per-platform values (platform, app_identifier, screenshots_path)
+# are passed by the lanes and override anything here.
+submit_for_review(false)
+automatic_release(false)
+skip_binary_upload(true)
+skip_metadata(true)
+skip_screenshots(false)
+overwrite_screenshots(true)
+run_precheck_before_submit(false)
+force(true) # no interactive HTML preview in CI
