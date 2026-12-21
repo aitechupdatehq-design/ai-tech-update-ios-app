@@ -195,8 +195,11 @@ workflows:
             --create
       - name: Fetch Mac Installer Distribution certificate
         script: |
-          app-store-connect certificates list --type MAC_INSTALLER_DISTRIBUTION --save || \
-          app-store-connect certificates create --type MAC_INSTALLER_DISTRIBUTION --save
+          app-store-connect certificates list --type MAC_INSTALLER_DISTRIBUTION --save || true
+          if ! ls "$HOME/Library/Developer/Xcode/UserData/Certificates/"MAC_INSTALLER_DISTRIBUTION_*.p12 >/dev/null 2>&1; then
+            echo "No Mac Installer Distribution certificate on this machine - creating one"
+            app-store-connect certificates create --type MAC_INSTALLER_DISTRIBUTION --save
+          fi
       - name: Add certificates to keychain
         script: keychain add-certificates
       - name: Apply provisioning profiles
