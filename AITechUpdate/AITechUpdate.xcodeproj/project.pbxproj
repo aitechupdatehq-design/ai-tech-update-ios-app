@@ -55,6 +55,8 @@
 		B10000000000000000000005 /* WatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004 /* WatchApp.swift */; };
 		B20000000000000000000005 /* VisionApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000004 /* VisionApp.swift */; };
 		B2000000000000000000000D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B2000000000000000000000C /* Assets.xcassets */; };
+		B30000000000000000000005 /* MacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30000000000000000000004 /* MacApp.swift */; };
+		B3000000000000000000000D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B3000000000000000000000C /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -127,6 +129,11 @@
 		B20000000000000000000004 /* VisionApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionApp.swift; sourceTree = "<group>"; };
 		B2000000000000000000000C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B20000000000000000000002 /* AITechUpdateVision.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AITechUpdateVision.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B30000000000000000000004 /* MacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacApp.swift; sourceTree = "<group>"; };
+		B3000000000000000000000C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B3000000000000000000000E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B3000000000000000000000F /* AITechUpdateMac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AITechUpdateMac.entitlements; sourceTree = "<group>"; };
+		B30000000000000000000002 /* AITechUpdateMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AITechUpdateMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -160,6 +167,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		B20000000000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B30000000000000000000007 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -251,6 +265,7 @@
 				F6B2577C4EA84617A20A3315 /* AITechUpdateWidget */,
 				B10000000000000000000003 /* AITechUpdateWatch */,
 				B20000000000000000000003 /* AITechUpdateVision */,
+				B30000000000000000000003 /* AITechUpdateMac */,
 				2F3A6B1E78F896718625FF06 /* Products */,
 			);
 			name = AITechUpdate;
@@ -265,6 +280,7 @@
 				5C22131837654C3EA6AF2330 /* AITechUpdateWidget.appex */,
 				B10000000000000000000002 /* AITechUpdateWatch.app */,
 				B20000000000000000000002 /* AITechUpdateVision.app */,
+				B30000000000000000000002 /* AITechUpdateMac.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -303,6 +319,17 @@
 				B2000000000000000000000C /* Assets.xcassets */,
 			);
 			path = "../AITechUpdateVision";
+			sourceTree = "<group>";
+		};
+		B30000000000000000000003 /* AITechUpdateMac */ = {
+			isa = PBXGroup;
+			children = (
+				B30000000000000000000004 /* MacApp.swift */,
+				B3000000000000000000000C /* Assets.xcassets */,
+				B3000000000000000000000E /* Info.plist */,
+				B3000000000000000000000F /* AITechUpdateMac.entitlements */,
+			);
+			path = "../AITechUpdateMac";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -397,6 +424,23 @@
 			productReference = B20000000000000000000002 /* AITechUpdateVision.app */;
 			productType = "com.apple.product-type.application";
 		};
+		B30000000000000000000001 /* AITechUpdateMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B3000000000000000000000B /* Build configuration list for PBXNativeTarget "AITechUpdateMac" */;
+			buildPhases = (
+				B30000000000000000000006 /* Sources */,
+				B30000000000000000000007 /* Frameworks */,
+				B30000000000000000000008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AITechUpdateMac;
+			productName = AITechUpdateMac;
+			productReference = B30000000000000000000002 /* AITechUpdateMac.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -422,6 +466,9 @@
 					B20000000000000000000001 = {
 						CreatedOnToolsVersion = 15.0;
 					};
+					B30000000000000000000001 = {
+						CreatedOnToolsVersion = 15.0;
+					};
 				};
 			};
 			buildConfigurationList = 7EF2517A8FE63F4681EC5EEA /* Build configuration list for PBXProject "AITechUpdate" */;
@@ -442,6 +489,7 @@
 				0860608ED7A748088985362B /* AITechUpdateWidget */,
 				B10000000000000000000001 /* AITechUpdateWatch */,
 				B20000000000000000000001 /* AITechUpdateVision */,
+				B30000000000000000000001 /* AITechUpdateMac */,
 			);
 		};
 /* End PBXProject section */
@@ -483,6 +531,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				B2000000000000000000000D /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B30000000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B3000000000000000000000D /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -569,6 +625,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B30000000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B30000000000000000000005 /* MacApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
@@ -624,7 +688,7 @@
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				SUPPORTS_MACCATALYST = YES;
+				SUPPORTS_MACCATALYST = NO;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
@@ -649,7 +713,7 @@
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				SUPPORTS_MACCATALYST = YES;
+				SUPPORTS_MACCATALYST = NO;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
@@ -795,6 +859,46 @@
 				TARGETED_DEVICE_FAMILY = 7;
 				XROS_DEPLOYMENT_TARGET = 2.0;
 			}; name = Release; };
+		B30000000000000000000009 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = AITechUpdateMac/AITechUpdateMac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AITechUpdateMac/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 3.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = NO;
+				SUPPORTED_PLATFORMS = "macosx";
+				SWIFT_VERSION = 5.0;
+			}; name = Debug; };
+		B3000000000000000000000A /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = AITechUpdateMac/AITechUpdateMac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AITechUpdateMac/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 3.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = NO;
+				SUPPORTED_PLATFORMS = "macosx";
+				SWIFT_VERSION = 5.0;
+			}; name = Release; };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -849,6 +953,15 @@
 			buildConfigurations = (
 				B20000000000000000000009 /* Debug */,
 				B2000000000000000000000A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B3000000000000000000000B /* Build configuration list for PBXNativeTarget "AITechUpdateMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B30000000000000000000009 /* Debug */,
+				B3000000000000000000000A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
