@@ -65,7 +65,11 @@ jobs:
             -authenticationKeyIssuerID "$API_ISSUER_ID" \
             | tee export.log
 
-      - name: Archive the Mac (Catalyst) app
+      # Native macOS app (AITechUpdateMac target), Dec 21, 2026 — replaces
+      # the old Mac Catalyst steps at Andrew's direction: no Catalyst.
+      # The target carries its own entitlements, so no
+      # CODE_SIGN_ENTITLEMENTS override here.
+      - name: Archive the Mac app (native macOS)
         env:
           API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
           API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
@@ -73,8 +77,8 @@ jobs:
           set -o pipefail
           xcodebuild archive \
             -project AITechUpdate/AITechUpdate.xcodeproj \
-            -scheme AITechUpdate \
-            -destination 'generic/platform=macOS,variant=Mac Catalyst' \
+            -scheme AITechUpdateMac \
+            -destination 'generic/platform=macOS' \
             -archivePath "$RUNNER_TEMP/AITechUpdateMac.xcarchive" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$HOME/private_keys/AuthKey_${API_KEY_ID}.p8" \
@@ -82,7 +86,6 @@ jobs:
             -authenticationKeyIssuerID "$API_ISSUER_ID" \
             DEVELOPMENT_TEAM=UR8P8Z78X8 \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} \
-            CODE_SIGN_ENTITLEMENTS=AITechUpdate/Mac.entitlements \
             | tee archive-mac.log
 
       - name: Export and upload the Mac app to App Store Connect
@@ -101,6 +104,41 @@ jobs:
             -authenticationKeyIssuerID "$API_ISSUER_ID" \
             | tee export-mac.log
 
+      - name: Archive the Vision app (visionOS)
+        env:
+          API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project AITechUpdate/AITechUpdate.xcodeproj \
+            -scheme AITechUpdateVision \
+            -destination 'generic/platform=visionOS' \
+            -archivePath "$RUNNER_TEMP/AITechUpdateVision.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/private_keys/AuthKey_${API_KEY_ID}.p8" \
+            -authenticationKeyID "$API_KEY_ID" \
+            -authenticationKeyIssuerID "$API_ISSUER_ID" \
+            DEVELOPMENT_TEAM=UR8P8Z78X8 \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            | tee archive-vision.log
+
+      - name: Export and upload the Vision app to App Store Connect
+        env:
+          API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/AITechUpdateVision.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export-vision" \
+            -exportOptionsPlist .github/ExportOptionsVision.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/private_keys/AuthKey_${API_KEY_ID}.p8" \
+            -authenticationKeyID "$API_KEY_ID" \
+            -authenticationKeyIssuerID "$API_ISSUER_ID" \
+            | tee export-vision.log
+
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -111,3 +149,5 @@ jobs:
             export.log
             archive-mac.log
             export-mac.log
+            archive-vision.log
+            export-vision.log
