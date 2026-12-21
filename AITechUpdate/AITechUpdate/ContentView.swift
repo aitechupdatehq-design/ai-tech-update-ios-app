@@ -522,8 +522,30 @@ struct MoreView: View {
                                 .foregroundColor(.secondaryText)
                         }
                     }
+                    HStack(spacing: 12) {
+                        Image(systemName: "tv")
+                            .foregroundColor(.accentText)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L("Apple TV app"))
+                                .foregroundColor(.primaryText)
+                            Text(L("The feed on your big screen"))
+                                .font(.caption)
+                                .foregroundColor(.secondaryText)
+                        }
+                    }
+                    HStack(spacing: 12) {
+                        Image(systemName: "desktopcomputer")
+                            .foregroundColor(.accentText)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L("Mac app"))
+                                .foregroundColor(.primaryText)
+                            Text(L("The feed in a window on your Mac"))
+                                .font(.caption)
+                                .foregroundColor(.secondaryText)
+                        }
+                    }
                 } header: {
-                    Text(L("Coming soon in 3.0"))
+                    Text(L("Coming soon in 3.1"))
                 }
                 .listRowBackground(Color.rowBackground)
 
