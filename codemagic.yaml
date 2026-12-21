@@ -223,7 +223,8 @@ workflows:
           exit $status
       - name: Export Mac installer package
         script: |
-          PROFILE_FILE=$(ls "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision 2>/dev/null | head -1)
+          PROFILE_FILE=$(ls "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.provisionprofile "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision 2>/dev/null | head -1)
+          if [ -z "$PROFILE_FILE" ]; then echo "ERROR: no provisioning profile found on this machine"; exit 1; fi
           PROFILE_NAME=$(security cms -D -i "$PROFILE_FILE" | plutil -extract Name raw -)
           echo "Using provisioning profile: $PROFILE_NAME"
           cat > build/mac/ExportOptions.plist <<EOF
@@ -322,7 +323,8 @@ workflows:
           exit $status
       - name: Export visionOS ipa
         script: |
-          PROFILE_FILE=$(ls "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision 2>/dev/null | head -1)
+          PROFILE_FILE=$(ls "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.provisionprofile "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision 2>/dev/null | head -1)
+          if [ -z "$PROFILE_FILE" ]; then echo "ERROR: no provisioning profile found on this machine"; exit 1; fi
           PROFILE_NAME=$(security cms -D -i "$PROFILE_FILE" | plutil -extract Name raw -)
           echo "Using provisioning profile: $PROFILE_NAME"
           cat > build/vision/ExportOptions.plist <<EOF
@@ -425,7 +427,8 @@ workflows:
           exit $status
       - name: Export tvOS ipa
         script: |
-          PROFILE_FILE=$(ls "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision 2>/dev/null | head -1)
+          PROFILE_FILE=$(ls "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.provisionprofile "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision 2>/dev/null | head -1)
+          if [ -z "$PROFILE_FILE" ]; then echo "ERROR: no provisioning profile found on this machine"; exit 1; fi
           PROFILE_NAME=$(security cms -D -i "$PROFILE_FILE" | plutil -extract Name raw -)
           echo "Using provisioning profile: $PROFILE_NAME"
           cat > build/tv/ExportOptions.plist <<EOF
@@ -535,7 +538,8 @@ workflows:
           exit $status
       - name: Export watchOS ipa
         script: |
-          PROFILE_FILE=$(ls "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision 2>/dev/null | head -1)
+          PROFILE_FILE=$(ls "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.provisionprofile "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision 2>/dev/null | head -1)
+          if [ -z "$PROFILE_FILE" ]; then echo "ERROR: no provisioning profile found on this machine"; exit 1; fi
           PROFILE_NAME=$(security cms -D -i "$PROFILE_FILE" | plutil -extract Name raw -)
           echo "Using provisioning profile: $PROFILE_NAME"
           cat > build/watch/ExportOptions.plist <<EOF
