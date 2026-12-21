@@ -60,9 +60,7 @@
 		C40000000000000000000005 /* TVApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C40000000000000000000004 /* TVApp.swift */; };
 		C4000000000000000000000D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C4000000000000000000000C /* Assets.xcassets */; };
 		D10000000000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000002 /* Assets.xcassets */; };
-		E10000000000000000000005 /* ContainerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10000000000000000000004 /* ContainerApp.swift */; };
-		E1000000000000000000000D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E1000000000000000000000C /* Assets.xcassets */; };
-		E10000000000000000000011 /* AITechUpdateWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* AITechUpdateWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F10000000000000000000004 /* AITechUpdateWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* AITechUpdateWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -77,13 +75,13 @@
 			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		E10000000000000000000010 /* Embed Watch Content */ = {
+		F10000000000000000000003 /* Embed Watch Content */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
 			dstSubfolderSpec = 16;
 			files = (
-				E10000000000000000000011 /* AITechUpdateWatch.app in Embed Watch Content */,
+				F10000000000000000000004 /* AITechUpdateWatch.app in Embed Watch Content */,
 			);
 			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -157,11 +155,6 @@
 		C4000000000000000000000E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		C4000000000000000000000F /* AITechUpdateTV.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AITechUpdateTV.entitlements; sourceTree = "<group>"; };
 		C40000000000000000000002 /* AITechUpdateTV.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AITechUpdateTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		E10000000000000000000004 /* ContainerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContainerApp.swift; sourceTree = "<group>"; };
-		E1000000000000000000000C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		E1000000000000000000000E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		E1000000000000000000000F /* AITechUpdateWatchContainer.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AITechUpdateWatchContainer.entitlements; sourceTree = "<group>"; };
-		E10000000000000000000002 /* AITechUpdateWatchContainer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AITechUpdateWatchContainer.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -215,13 +208,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		E10000000000000000000007 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXContainerItemProxy section */
@@ -240,7 +226,7 @@
 			remoteGlobalIDString = 0860608ED7A748088985362B;
 			remoteInfo = AITechUpdateWidget;
 		};
-		E10000000000000000000012 /* PBXContainerItemProxy */ = {
+		F10000000000000000000001 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 1E3567CA237B94CC0DFF8059 /* Project object */;
 			proxyType = 1;
@@ -261,10 +247,10 @@
 			target = 0860608ED7A748088985362B /* AITechUpdateWidget */;
 			targetProxy = 7B08FCC2E80A444B824D074C /* PBXContainerItemProxy */;
 		};
-		E10000000000000000000013 /* PBXTargetDependency */ = {
+		F10000000000000000000002 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = B10000000000000000000001 /* AITechUpdateWatch */;
-			targetProxy = E10000000000000000000012 /* PBXContainerItemProxy */;
+			targetProxy = F10000000000000000000001 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -321,7 +307,6 @@
 				B20000000000000000000003 /* AITechUpdateVision */,
 				B30000000000000000000003 /* AITechUpdateMac */,
 				C40000000000000000000003 /* AITechUpdateTV */,
-				E10000000000000000000003 /* AITechUpdateWatchContainer */,
 				2F3A6B1E78F896718625FF06 /* Products */,
 			);
 			name = AITechUpdate;
@@ -338,7 +323,6 @@
 				B20000000000000000000002 /* AITechUpdateVision.app */,
 				B30000000000000000000002 /* AITechUpdateMac.app */,
 				C40000000000000000000002 /* AITechUpdateTV.app */,
-				E10000000000000000000002 /* AITechUpdateWatchContainer.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -402,17 +386,6 @@
 			path = "../AITechUpdateTV";
 			sourceTree = "<group>";
 		};
-		E10000000000000000000003 /* AITechUpdateWatchContainer */ = {
-			isa = PBXGroup;
-			children = (
-				E10000000000000000000004 /* ContainerApp.swift */,
-				E1000000000000000000000C /* Assets.xcassets */,
-				E1000000000000000000000E /* Info.plist */,
-				E1000000000000000000000F /* AITechUpdateWatchContainer.entitlements */,
-			);
-			path = "../AITechUpdateWatchContainer";
-			sourceTree = "<group>";
-		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -424,11 +397,13 @@
 				424153ED3CD079DB4DB459AF /* Frameworks */,
 				285BB1C1430063331E9F5DD0 /* Resources */,
 				DF3F2A67F7064133B6C56F71 /* Embed App Extensions */,
+				F10000000000000000000003 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				0AE205A6081949DC9B4F9F4D /* PBXTargetDependency */,
+				F10000000000000000000002 /* PBXTargetDependency */,
 			);
 			name = AITechUpdate;
 			productName = AITechUpdate;
@@ -539,25 +514,6 @@
 			productReference = C40000000000000000000002 /* AITechUpdateTV.app */;
 			productType = "com.apple.product-type.application";
 		};
-		E10000000000000000000001 /* AITechUpdateWatchContainer */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = E1000000000000000000000B /* Build configuration list for PBXNativeTarget "AITechUpdateWatchContainer" */;
-			buildPhases = (
-				E10000000000000000000006 /* Sources */,
-				E10000000000000000000007 /* Frameworks */,
-				E10000000000000000000008 /* Resources */,
-				E10000000000000000000010 /* Embed Watch Content */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				E10000000000000000000013 /* PBXTargetDependency */,
-			);
-			name = AITechUpdateWatchContainer;
-			productName = AITechUpdateWatchContainer;
-			productReference = E10000000000000000000002 /* AITechUpdateWatchContainer.app */;
-			productType = "com.apple.product-type.application";
-		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -589,9 +545,6 @@
 					C40000000000000000000001 = {
 						CreatedOnToolsVersion = 15.0;
 					};
-					E10000000000000000000001 = {
-						CreatedOnToolsVersion = 15.0;
-					};
 				};
 			};
 			buildConfigurationList = 7EF2517A8FE63F4681EC5EEA /* Build configuration list for PBXProject "AITechUpdate" */;
@@ -614,7 +567,6 @@
 				B20000000000000000000001 /* AITechUpdateVision */,
 				B30000000000000000000001 /* AITechUpdateMac */,
 				C40000000000000000000001 /* AITechUpdateTV */,
-				E10000000000000000000001 /* AITechUpdateWatchContainer */,
 			);
 		};
 /* End PBXProject section */
@@ -673,14 +625,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				C4000000000000000000000D /* Assets.xcassets in Resources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		E10000000000000000000008 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				E1000000000000000000000D /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -783,14 +727,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		E10000000000000000000006 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				E10000000000000000000005 /* ContainerApp.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
@@ -837,7 +773,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app;
@@ -862,7 +798,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app;
@@ -962,7 +898,7 @@
 				INFOPLIST_KEY_WKWatchOnly = YES;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				MARKETING_VERSION = 3.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app.watchkitapp.watchkitapp;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -979,7 +915,7 @@
 				INFOPLIST_KEY_WKWatchOnly = YES;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				MARKETING_VERSION = 3.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app.watchkitapp.watchkitapp;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -1099,40 +1035,6 @@
 				TARGETED_DEVICE_FAMILY = 3;
 				TVOS_DEPLOYMENT_TARGET = 17.0;
 			}; name = Release; };
-		E10000000000000000000009 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = AITechUpdateWatchContainer/AITechUpdateWatchContainer.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = AITechUpdateWatchContainer/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 3.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app.watchkitapp;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = NO;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			}; name = Debug; };
-		E1000000000000000000000A /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = AITechUpdateWatchContainer/AITechUpdateWatchContainer.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = AITechUpdateWatchContainer/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 3.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app.watchkitapp;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = NO;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			}; name = Release; };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1205,15 +1107,6 @@
 			buildConfigurations = (
 				C40000000000000000000009 /* Debug */,
 				C4000000000000000000000A /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		E1000000000000000000000B /* Build configuration list for PBXNativeTarget "AITechUpdateWatchContainer" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				E10000000000000000000009 /* Debug */,
-				E1000000000000000000000A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
