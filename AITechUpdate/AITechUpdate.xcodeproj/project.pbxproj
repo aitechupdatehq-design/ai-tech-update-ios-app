@@ -837,7 +837,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app.vision;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = xros;
-				SKIP_INSTALL = YES;
+				SKIP_INSTALL = NO;
 				SUPPORTED_PLATFORMS = "xros xrsimulator";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 7;
@@ -853,7 +853,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.aitechupdate.app.vision;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = xros;
-				SKIP_INSTALL = YES;
+				SKIP_INSTALL = NO;
 				SUPPORTED_PLATFORMS = "xros xrsimulator";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 7;
