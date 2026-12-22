@@ -2,10 +2,17 @@ import SwiftUI
 import Foundation
 import WebKit
 
-// AI Tech Update — visionOS app (v1)
+// AI Tech Update — visionOS app
 // The story feed as a spacious window: large cards, the article reader at a
 // comfortable size, and video in a large floating window.
 // Reads the same live content feed as the iPhone app and the website.
+//
+// 3.2 changes (theatre mode — see VisionTheatre.swift):
+//   * VisionFeedItem decodes two more feed fields: `videoUrl` (an optional
+//     direct media URL for future feed entries) and `image` (thumbnail).
+//   * VisionStoryView gains a "Watch in Theatre" button for video stories.
+//   * The App declares the theatre ImmersiveSpace and the theatre window
+//     alongside the main window, all sharing one VisionTheatreStore.
 
 // MARK: - Feed wire format (matches the shared content.json)
 
@@ -19,6 +26,13 @@ struct VisionFeedItem: Decodable, Identifiable {
     let summary: String?
     let article: String?
     let label: String?
+    /// Optional direct media URL (MP4 / HLS) for stories whose video is
+    /// hosted as a file rather than on YouTube. No current feed story
+    /// carries one — the field is decoded so the immersive theatre can
+    /// play it natively the moment the feed starts supplying it.
+    let videoUrl: String?
+    /// Thumbnail URL from the feed (YouTube artwork for video stories).
+    let image: String?
 
     var honestyLabel: String {
         if let label, !label.isEmpty { return label }
@@ -34,6 +48,26 @@ struct VisionFeedItem: Decodable, Identifiable {
               youtubeId.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") })
         else { return nil }
         return youtubeId
+    }
+
+    /// A playable direct-media URL, only when the feed supplied an
+    /// https URL. Anything else is ignored rather than handed to
+    /// AVPlayer.
+    var directMediaURL: URL? {
+        guard let videoUrl, let url = URL(string: videoUrl),
+              url.scheme == "https" else { return nil }
+        return url
+    }
+
+    var imageURL: URL? {
+        guard let image, let url = URL(string: image),
+              url.scheme == "https" else { return nil }
+        return url
+    }
+
+    /// Stories the theatre can present: direct media, or a YouTube video.
+    var hasTheatreContent: Bool {
+        directMediaURL != nil || validYouTubeID != nil
     }
 
     var categoryTitle: String {
@@ -179,7 +213,7 @@ struct VisionHomeView: View {
                         LazyVGrid(columns: columns, spacing: 24) {
                             ForEach(store.stories) { story in
                                 NavigationLink {
-                                    VisionStoryView(story: story)
+                                    VisionStoryView(story: story, allStories: store.stories)
                                 } label: {
                                     VisionCard(story: story)
                                 }
@@ -231,6 +265,13 @@ struct VisionCard: View {
 
 struct VisionStoryView: View {
     let story: VisionFeedItem
+    /// The full feed, so the theatre can step to the next video story
+    /// without the viewer coming back to this window.
+    var allStories: [VisionFeedItem] = []
+
+    @EnvironmentObject private var theatre: VisionTheatreStore
+    @Environment(\.openImmersiveSpace) private var openImmersiveSpace
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         ScrollView {
@@ -251,6 +292,14 @@ struct VisionStoryView: View {
                         .frame(height: 420)
                         .clipShape(RoundedRectangle(cornerRadius: 16))
                 }
+                if story.hasTheatreContent {
+                    Button {
+                        enterTheatre()
+                    } label: {
+                        Label("Watch in Theatre", systemImage: "visionpro")
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
                 if let article = story.article, !article.isEmpty {
                     Text(article)
                         .font(.title3)
@@ -266,15 +315,55 @@ struct VisionStoryView: View {
         }
         .navigationTitle("Story")
     }
+
+    /// Hand the story to the theatre: stage it in the shared store,
+    /// open the theatre window first when the video is a YouTube embed
+    /// (so it is already up when the space darkens), then open the
+    /// immersive space. If the space is already open, staging is enough —
+    /// the theatre follows the store.
+    private func enterTheatre() {
+        let spaceAlreadyOpen = theatre.isSpaceOpen
+        theatre.stage(story: story, among: allStories)
+        Task {
+            if theatre.surface == .youtubeWindow {
+                openWindow(id: VisionTheatreWindowScene.id)
+            }
+            if !spaceAlreadyOpen {
+                _ = await openImmersiveSpace(id: VisionTheatreSpace.id)
+            }
+        }
+    }
 }
 
 // MARK: - App entry
 
 @main
 struct AITechUpdateVisionApp: App {
+    @StateObject private var theatre = VisionTheatreStore()
+    /// Progressive by default: the theatre darkens toward the screen
+    /// while the real room stays visible at the edges; the viewer can
+    /// turn the Digital Crown to full immersion.
+    @State private var theatreImmersion: ImmersionStyle = ProgressiveImmersionStyle()
+
     var body: some Scene {
         WindowGroup {
             VisionHomeView()
+                .environmentObject(theatre)
         }
+
+        // Theatre window: the YouTube surface of the theatre (WKWebView
+        // cannot live inside an immersive space).
+        WindowGroup(id: VisionTheatreWindowScene.id) {
+            VisionTheatreWindowView()
+                .environmentObject(theatre)
+        }
+        .defaultSize(width: 1280, height: 820)
+
+        // The immersive theatre itself.
+        ImmersiveSpace(id: VisionTheatreSpace.id) {
+            VisionTheatreView()
+                .environmentObject(theatre)
+        }
+        .immersionStyle(selection: $theatreImmersion, in: ProgressiveImmersionStyle(), .full)
     }
 }
