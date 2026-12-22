@@ -54,6 +54,8 @@ workflows:
       app_store_connect: codemagic
     environment:
       xcode: latest
+      groups:
+        - default
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.aitechupdate.app
@@ -246,14 +248,43 @@ workflows:
           # be installed (same exact-bundle match the export step uses), and
           # the Mac Installer Distribution .p12 must be saved locally (the
           # "Add certificates to keychain" step has put it in the keychain).
-          PROFILE_FOUND=""
-          for f in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.provisionprofile "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision; do
-            [ -f "$f" ] || continue
-            APPID=$(security cms -D -i "$f" 2>/dev/null | plutil -extract Entitlements.application-identifier raw - 2>/dev/null)
-            case "$APPID" in
-              *".$BUNDLE_ID") PROFILE_FOUND="$f"; break ;;
-            esac
-          done
+          # Extract the profile's application-identifier with python3, not
+          # `security cms -D | plutil -extract`: that pipeline returned
+          # nothing on the M4/macOS 26 runner even though the fetch step had
+          # just saved a matching profile (build #8). The helper reads the
+          # profile's bytes, pulls out the embedded XML plist and parses it
+          # with plistlib. It prints "<path>" then "<Name>" for the first
+          # profile whose application-identifier ends in .$BUNDLE_ID.
+          profile_lookup() {
+            python3 - "$BUNDLE_ID" <<'PYEOF'
+          import glob, os, plistlib, sys
+          suffix = "." + sys.argv[1]
+          dirs = [
+              os.path.expanduser("~/Library/Developer/Xcode/UserData/Provisioning Profiles"),
+              os.path.expanduser("~/Library/MobileDevice/Provisioning Profiles"),
+          ]
+          for d in dirs:
+              for pattern in ("*.provisionprofile", "*.mobileprovision"):
+                  for path in sorted(glob.glob(os.path.join(d, pattern))):
+                      try:
+                          with open(path, "rb") as fh:
+                              data = fh.read()
+                          start = data.find(b"<?xml")
+                          end = data.rfind(b"</plist>")
+                          if start < 0 or end < 0:
+                              continue
+                          profile = plistlib.loads(data[start:end + len(b"</plist>")])
+                          app_id = profile.get("Entitlements", {}).get("application-identifier", "")
+                          if isinstance(app_id, str) and app_id.endswith(suffix):
+                              print(path)
+                              print(profile.get("Name", ""))
+                              sys.exit(0)
+                      except Exception:
+                          continue
+          PYEOF
+          }
+          PROFILE_LOOKUP=$(profile_lookup || true)
+          PROFILE_FOUND=$(printf '%s\n' "$PROFILE_LOOKUP" | sed -n '1p')
           if [ -z "$PROFILE_FOUND" ]; then echo "ERROR: no provisioning profile for $BUNDLE_ID installed"; exit 1; fi
           echo "Provisioning profile for $BUNDLE_ID: $PROFILE_FOUND"
           CERT_FOUND=""
@@ -284,14 +315,41 @@ workflows:
           exit $status
       - name: Export Mac installer package
         script: |
-          PROFILE_NAME=""
-          for f in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.provisionprofile "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision; do
-            [ -f "$f" ] || continue
-            APPID=$(security cms -D -i "$f" 2>/dev/null | plutil -extract Entitlements.application-identifier raw - 2>/dev/null)
-            case "$APPID" in
-              *".$BUNDLE_ID") PROFILE_NAME=$(security cms -D -i "$f" | plutil -extract Name raw -); break ;;
-            esac
-          done
+          # Same python3 profile lookup as the "Verify Mac signing assets"
+          # step (`security cms -D | plutil -extract` returned nothing on
+          # the M4/macOS 26 runner — build #8). Prints "<path>" then
+          # "<Name>" for the first profile whose application-identifier
+          # ends in .$BUNDLE_ID; PROFILE_NAME takes the Name line.
+          profile_lookup() {
+            python3 - "$BUNDLE_ID" <<'PYEOF'
+          import glob, os, plistlib, sys
+          suffix = "." + sys.argv[1]
+          dirs = [
+              os.path.expanduser("~/Library/Developer/Xcode/UserData/Provisioning Profiles"),
+              os.path.expanduser("~/Library/MobileDevice/Provisioning Profiles"),
+          ]
+          for d in dirs:
+              for pattern in ("*.provisionprofile", "*.mobileprovision"):
+                  for path in sorted(glob.glob(os.path.join(d, pattern))):
+                      try:
+                          with open(path, "rb") as fh:
+                              data = fh.read()
+                          start = data.find(b"<?xml")
+                          end = data.rfind(b"</plist>")
+                          if start < 0 or end < 0:
+                              continue
+                          profile = plistlib.loads(data[start:end + len(b"</plist>")])
+                          app_id = profile.get("Entitlements", {}).get("application-identifier", "")
+                          if isinstance(app_id, str) and app_id.endswith(suffix):
+                              print(path)
+                              print(profile.get("Name", ""))
+                              sys.exit(0)
+                      except Exception:
+                          continue
+          PYEOF
+          }
+          PROFILE_LOOKUP=$(profile_lookup || true)
+          PROFILE_NAME=$(printf '%s\n' "$PROFILE_LOOKUP" | sed -n '2p')
           if [ -z "$PROFILE_NAME" ]; then echo "ERROR: no provisioning profile for $BUNDLE_ID found on this machine"; exit 1; fi
           echo "Using provisioning profile: $PROFILE_NAME"
           cat > build/mac/ExportOptions.plist <<EOF
