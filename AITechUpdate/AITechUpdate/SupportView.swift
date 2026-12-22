@@ -11,6 +11,11 @@ import StoreKit
 /// must use In-App Purchase, and donations are collected on the web.
 struct SupportView: View {
     @EnvironmentObject private var membership: MembershipStore
+    @EnvironmentObject private var auth: AuthStore
+    @Environment(\.scenePhase) private var scenePhase
+    // 3.2: support chat — the store lives here so the Help row's
+    // unread badge and the chat screen share one source of truth.
+    @StateObject private var supportChat = SupportChatStore()
 
     var body: some View {
         ScrollView {
@@ -54,16 +59,16 @@ struct SupportView: View {
                     .tint(Color.accentText)
                 }
 
-                // 3.1: help entries — issue reports (new) and feedback —
+                // 3.2: help entries — support chat (replaces the
+                // one-way issue form in-app) and feedback —
                 // plus the merch tracking line, matching the storefront
                 // wording exactly (tweak 8, Andrew, Dec 2, 2026).
                 VStack(alignment: .leading, spacing: 12) {
                     SectionHeaderView(title: "Help", subtitle: "Reports and feedback go straight to the team")
                     NavigationLink {
-                        ReportIssueView()
+                        SupportChatView(store: supportChat)
                     } label: {
-                        Label("Report an Issue", systemImage: "exclamationmark.bubble")
-                            .frame(maxWidth: .infinity)
+                        SupportChatLinkRow(unreadCount: supportChat.unreadCount)
                     }
                     .glassButton()
                     .tint(Color.accentText)
@@ -99,6 +104,12 @@ struct SupportView: View {
                 await membership.loadProduct()
             }
             await membership.refreshEntitlement()
+            await supportChat.refreshBadge(auth: auth)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                Task { await supportChat.refreshBadge(auth: auth) }
+            }
         }
     }
 
