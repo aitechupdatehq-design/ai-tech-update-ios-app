@@ -61,6 +61,21 @@ workflows:
         XCODE_PROJECT: "AITechUpdate/AITechUpdate.xcodeproj"
         XCODE_SCHEME: "AITechUpdate"
     scripts:
+      # Automatic signing (ios_signing above) only fetches files for the
+      # configured bundle_identifier (the iOS app). The embedded Watch app
+      # (com.aitechupdate.app.watchkitapp) needs its own App Store profile or
+      # the archive fails with "AITechUpdateWatch requires a provisioning
+      # profile" (build #10) — fetch it explicitly, mirroring the platform
+      # workflows, before use-profiles applies profiles to the project.
+      - name: Set up keychain
+        script: keychain initialize
+      - name: Fetch Watch App Store signing files
+        script: |
+          app-store-connect fetch-signing-files "com.aitechupdate.app.watchkitapp" \
+            --type IOS_APP_STORE \
+            --create
+      - name: Add certificates to keychain
+        script: keychain add-certificates
       - name: Apply provisioning profiles
         script: xcode-project use-profiles
       - name: Build app store ipa
@@ -195,15 +210,58 @@ workflows:
             --create
       - name: Fetch Mac Installer Distribution certificate
         script: |
+          # Strengthened after build #7 (failed at export: no installer cert).
+          # The old check globbed only the Xcode UserData Certificates dir;
+          # depending on the CLI version the saved .p12 lands under
+          # ~/Library/MobileDevice/Certificates instead, and a remote cert
+          # whose private key is not available locally saves nothing at all.
+          # Either way the old step could pass with no usable cert on disk.
+          # Now: check BOTH save locations, create only if truly absent, and
+          # verify afterwards so a gap fails here, not at export.
+          find_installer_cert() {
+            for d in "$HOME/Library/Developer/Xcode/UserData/Certificates" "$HOME/Library/MobileDevice/Certificates"; do
+              if ls "$d"/MAC_INSTALLER_DISTRIBUTION_*.p12 >/dev/null 2>&1; then return 0; fi
+            done
+            return 1
+          }
           app-store-connect certificates list --type MAC_INSTALLER_DISTRIBUTION --save || true
-          if ! ls "$HOME/Library/Developer/Xcode/UserData/Certificates/"MAC_INSTALLER_DISTRIBUTION_*.p12 >/dev/null 2>&1; then
-            echo "No Mac Installer Distribution certificate on this machine - creating one"
+          if ! find_installer_cert; then
+            echo "No Mac Installer Distribution certificate saved locally - creating one"
             app-store-connect certificates create --type MAC_INSTALLER_DISTRIBUTION --save
           fi
+          if ! find_installer_cert; then
+            echo "ERROR: Mac Installer Distribution certificate still not saved after list/create"
+            ls -la "$HOME/Library/Developer/Xcode/UserData/Certificates" "$HOME/Library/MobileDevice/Certificates" || true
+            exit 1
+          fi
+          echo "Mac Installer Distribution certificate is saved locally"
       - name: Add certificates to keychain
         script: keychain add-certificates
       - name: Apply provisioning profiles
         script: xcode-project use-profiles
+      - name: Verify Mac signing assets
+        script: |
+          # Fail here, with a clear message, instead of at export (build #7):
+          # a profile whose application-identifier ends in .$BUNDLE_ID must
+          # be installed (same exact-bundle match the export step uses), and
+          # the Mac Installer Distribution .p12 must be saved locally (the
+          # "Add certificates to keychain" step has put it in the keychain).
+          PROFILE_FOUND=""
+          for f in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.provisionprofile "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles"/*.provisionprofile "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision; do
+            [ -f "$f" ] || continue
+            APPID=$(security cms -D -i "$f" 2>/dev/null | plutil -extract Entitlements.application-identifier raw - 2>/dev/null)
+            case "$APPID" in
+              *".$BUNDLE_ID") PROFILE_FOUND="$f"; break ;;
+            esac
+          done
+          if [ -z "$PROFILE_FOUND" ]; then echo "ERROR: no provisioning profile for $BUNDLE_ID installed"; exit 1; fi
+          echo "Provisioning profile for $BUNDLE_ID: $PROFILE_FOUND"
+          CERT_FOUND=""
+          for d in "$HOME/Library/Developer/Xcode/UserData/Certificates" "$HOME/Library/MobileDevice/Certificates"; do
+            if ls "$d"/MAC_INSTALLER_DISTRIBUTION_*.p12 >/dev/null 2>&1; then CERT_FOUND="$d"; break; fi
+          done
+          if [ -z "$CERT_FOUND" ]; then echo "ERROR: Mac Installer Distribution certificate .p12 not saved"; exit 1; fi
+          echo "Mac Installer Distribution certificate saved in: $CERT_FOUND"
       - name: Archive native Mac app
         script: |
           set +e
@@ -524,7 +582,7 @@ workflows:
       - name: Install the App Store Connect API key for fastlane
         script: |
           mkdir -p ~/private_keys
-          printf '%s' "$APP_STORE_CONNECT_PRIVATE_KEY" > ~/private_keys/AuthKey_${APP_STORE_CONNECT_KEY_IDENTIFIER}.p8
+          printf '%b' "$APP_STORE_CONNECT_PRIVATE_KEY" > ~/private_keys/AuthKey_${APP_STORE_CONNECT_KEY_IDENTIFIER}.p8
           echo "ASC_KEY_ID=${APP_STORE_CONNECT_KEY_IDENTIFIER}" >> $CM_ENV
           echo "ASC_ISSUER_ID=${APP_STORE_CONNECT_ISSUER_ID}" >> $CM_ENV
       - name: Boot the Apple TV simulator
