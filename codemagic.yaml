@@ -257,36 +257,56 @@ workflows:
           # profile whose application-identifier ends in .$BUNDLE_ID.
           profile_lookup() {
             python3 - "$BUNDLE_ID" <<'PYEOF'
-          import glob, os, plistlib, sys
+          import glob, os, plistlib, subprocess, sys
           suffix = "." + sys.argv[1]
+          def diag(msg):
+              print(msg, file=sys.stderr)
+          diag("profile_lookup: HOME=%s python=%s" % (os.path.expanduser("~"), sys.version.split()[0]))
           dirs = [
               os.path.expanduser("~/Library/Developer/Xcode/UserData/Provisioning Profiles"),
               os.path.expanduser("~/Library/MobileDevice/Provisioning Profiles"),
           ]
+          def parse_profile(path):
+              with open(path, "rb") as fh:
+                  data = fh.read()
+              start = data.find(b"<?xml")
+              end = data.rfind(b"</plist>")
+              if start >= 0 and end >= 0:
+                  return plistlib.loads(data[start:end + len(b"</plist>")])
+              out = subprocess.run(["security", "cms", "-D", "-i", path], capture_output=True)
+              if out.returncode == 0 and out.stdout:
+                  return plistlib.loads(out.stdout)
+              raise ValueError("no embedded plist found and security cms -D failed")
+          found = []
           for d in dirs:
+              if not os.path.isdir(d):
+                  diag("profile_lookup: MISSING DIR %s" % d)
+                  continue
               for pattern in ("*.provisionprofile", "*.mobileprovision"):
                   for path in sorted(glob.glob(os.path.join(d, pattern))):
                       try:
-                          with open(path, "rb") as fh:
-                              data = fh.read()
-                          start = data.find(b"<?xml")
-                          end = data.rfind(b"</plist>")
-                          if start < 0 or end < 0:
-                              continue
-                          profile = plistlib.loads(data[start:end + len(b"</plist>")])
+                          profile = parse_profile(path)
                           app_id = profile.get("Entitlements", {}).get("application-identifier", "")
+                          diag("profile_lookup: %s -> Name=%r app_id=%r" % (os.path.basename(path), profile.get("Name", ""), app_id))
                           if isinstance(app_id, str) and app_id.endswith(suffix):
-                              print(path)
-                              print(profile.get("Name", ""))
-                              sys.exit(0)
-                      except Exception:
-                          continue
+                              found.append((path, profile.get("Name", "")))
+                      except Exception as exc:
+                          diag("profile_lookup: %s -> PARSE FAILED: %r" % (os.path.basename(path), exc))
+          if found:
+              print(found[0][0])
+              print(found[0][1])
+              sys.exit(0)
+          diag("profile_lookup: NO MATCH for suffix %s" % suffix)
+          sys.exit(1)
           PYEOF
           }
           PROFILE_LOOKUP=$(profile_lookup || true)
           PROFILE_FOUND=$(printf '%s\n' "$PROFILE_LOOKUP" | sed -n '1p')
           if [ -z "$PROFILE_FOUND" ]; then echo "ERROR: no provisioning profile for $BUNDLE_ID installed"; exit 1; fi
           echo "Provisioning profile for $BUNDLE_ID: $PROFILE_FOUND"
+          echo "Certificates dir contents:"
+          ls -la "$HOME/Library/Developer/Xcode/UserData/Certificates" 2>&1 || true
+          ls -la "$HOME/Library/MobileDevice/Certificates" 2>&1 || true
           CERT_FOUND=""
           for d in "$HOME/Library/Developer/Xcode/UserData/Certificates" "$HOME/Library/MobileDevice/Certificates"; do
             if ls "$d"/MAC_INSTALLER_DISTRIBUTION_*.p12 >/dev/null 2>&1; then CERT_FOUND="$d"; break; fi
@@ -322,30 +342,47 @@ workflows:
           # ends in .$BUNDLE_ID; PROFILE_NAME takes the Name line.
           profile_lookup() {
             python3 - "$BUNDLE_ID" <<'PYEOF'
-          import glob, os, plistlib, sys
+          import glob, os, plistlib, subprocess, sys
           suffix = "." + sys.argv[1]
+          def diag(msg):
+              print(msg, file=sys.stderr)
+          diag("profile_lookup: HOME=%s python=%s" % (os.path.expanduser("~"), sys.version.split()[0]))
           dirs = [
               os.path.expanduser("~/Library/Developer/Xcode/UserData/Provisioning Profiles"),
               os.path.expanduser("~/Library/MobileDevice/Provisioning Profiles"),
           ]
+          def parse_profile(path):
+              with open(path, "rb") as fh:
+                  data = fh.read()
+              start = data.find(b"<?xml")
+              end = data.rfind(b"</plist>")
+              if start >= 0 and end >= 0:
+                  return plistlib.loads(data[start:end + len(b"</plist>")])
+              out = subprocess.run(["security", "cms", "-D", "-i", path], capture_output=True)
+              if out.returncode == 0 and out.stdout:
+                  return plistlib.loads(out.stdout)
+              raise ValueError("no embedded plist found and security cms -D failed")
+          found = []
           for d in dirs:
+              if not os.path.isdir(d):
+                  diag("profile_lookup: MISSING DIR %s" % d)
+                  continue
               for pattern in ("*.provisionprofile", "*.mobileprovision"):
                   for path in sorted(glob.glob(os.path.join(d, pattern))):
                       try:
-                          with open(path, "rb") as fh:
-                              data = fh.read()
-                          start = data.find(b"<?xml")
-                          end = data.rfind(b"</plist>")
-                          if start < 0 or end < 0:
-                              continue
-                          profile = plistlib.loads(data[start:end + len(b"</plist>")])
+                          profile = parse_profile(path)
                           app_id = profile.get("Entitlements", {}).get("application-identifier", "")
+                          diag("profile_lookup: %s -> Name=%r app_id=%r" % (os.path.basename(path), profile.get("Name", ""), app_id))
                           if isinstance(app_id, str) and app_id.endswith(suffix):
-                              print(path)
-                              print(profile.get("Name", ""))
-                              sys.exit(0)
-                      except Exception:
-                          continue
+                              found.append((path, profile.get("Name", "")))
+                      except Exception as exc:
+                          diag("profile_lookup: %s -> PARSE FAILED: %r" % (os.path.basename(path), exc))
+          if found:
+              print(found[0][0])
+              print(found[0][1])
+              sys.exit(0)
+          diag("profile_lookup: NO MATCH for suffix %s" % suffix)
+          sys.exit(1)
           PYEOF
           }
           PROFILE_LOOKUP=$(profile_lookup || true)
