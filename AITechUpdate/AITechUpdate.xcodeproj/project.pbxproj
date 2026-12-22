@@ -39,6 +39,10 @@
 		A31000000000000000000062 /* AppTweaks.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000061 /* AppTweaks.swift */; };
 		A31000000000000000000072 /* StoryAudioPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000071 /* StoryAudioPlayer.swift */; };
 		A31000000000000000000082 /* CarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000081 /* CarPlaySceneDelegate.swift */; };
+		A31000000000000000000092 /* SupportChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31000000000000000000091 /* SupportChat.swift */; };
+		A310000000000000000000A2 /* SupportChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A310000000000000000000A1 /* SupportChatView.swift */; };
+		A310000000000000000000B2 /* RemoteConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = A310000000000000000000B1 /* RemoteConfig.swift */; };
+		A310000000000000000000C2 /* remote-config.json in Resources */ = {isa = PBXBuildFile; fileRef = A310000000000000000000C1 /* remote-config.json */; };
 		A22000000000000000000042 /* AuthStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22000000000000000000041 /* AuthStore.swift */; };
 		A22000000000000000000052 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22000000000000000000051 /* AccountView.swift */; };
 		A22000000000000000000062 /* ProfileEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22000000000000000000061 /* ProfileEditView.swift */; };
@@ -54,6 +58,8 @@
 		7F858D3E0D4847DC96555D5F /* AITechUpdateWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 5C22131837654C3EA6AF2330 /* AITechUpdateWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B10000000000000000000005 /* WatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004 /* WatchApp.swift */; };
 		B20000000000000000000005 /* VisionApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000004 /* VisionApp.swift */; };
+		B20000000000000000000011 /* VisionTheatre.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000010 /* VisionTheatre.swift */; };
+		B20000000000000000000013 /* VisionTheatreWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000012 /* VisionTheatreWindow.swift */; };
 		B2000000000000000000000D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B2000000000000000000000C /* Assets.xcassets */; };
 		B30000000000000000000005 /* MacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30000000000000000000004 /* MacApp.swift */; };
 		B3000000000000000000000D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B3000000000000000000000C /* Assets.xcassets */; };
@@ -124,6 +130,10 @@
 		A31000000000000000000061 /* AppTweaks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTweaks.swift; sourceTree = "<group>"; };
 		A31000000000000000000071 /* StoryAudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryAudioPlayer.swift; sourceTree = "<group>"; };
 		A31000000000000000000081 /* CarPlaySceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlaySceneDelegate.swift; sourceTree = "<group>"; };
+		A31000000000000000000091 /* SupportChat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportChat.swift; sourceTree = "<group>"; };
+		A310000000000000000000A1 /* SupportChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportChatView.swift; sourceTree = "<group>"; };
+		A310000000000000000000B1 /* RemoteConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteConfig.swift; sourceTree = "<group>"; };
+		A310000000000000000000C1 /* remote-config.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = remote-config.json; sourceTree = "<group>"; };
 	A22000000000000000000041 /* AuthStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthStore.swift; sourceTree = "<group>"; };
 		A22000000000000000000051 /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
 		A22000000000000000000061 /* ProfileEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileEditView.swift; sourceTree = "<group>"; };
@@ -142,6 +152,8 @@
 		B10000000000000000000004 /* WatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchApp.swift; sourceTree = "<group>"; };
 		B10000000000000000000002 /* AITechUpdateWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AITechUpdateWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B20000000000000000000004 /* VisionApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionApp.swift; sourceTree = "<group>"; };
+		B20000000000000000000010 /* VisionTheatre.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionTheatre.swift; sourceTree = "<group>"; };
+		B20000000000000000000012 /* VisionTheatreWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionTheatreWindow.swift; sourceTree = "<group>"; };
 		B2000000000000000000000C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B20000000000000000000002 /* AITechUpdateVision.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AITechUpdateVision.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B30000000000000000000004 /* MacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacApp.swift; sourceTree = "<group>"; };
@@ -287,6 +299,10 @@
 				A31000000000000000000061 /* AppTweaks.swift */,
 				A31000000000000000000071 /* StoryAudioPlayer.swift */,
 				A31000000000000000000081 /* CarPlaySceneDelegate.swift */,
+				A31000000000000000000091 /* SupportChat.swift */,
+				A310000000000000000000A1 /* SupportChatView.swift */,
+				A310000000000000000000B1 /* RemoteConfig.swift */,
+				A310000000000000000000C1 /* remote-config.json */,
 				A22000000000000000000051 /* AccountView.swift */,
 				A22000000000000000000061 /* ProfileEditView.swift */,
 				A22000000000000000000071 /* DeleteAccountView.swift */,
@@ -359,6 +375,8 @@
 			isa = PBXGroup;
 			children = (
 				B20000000000000000000004 /* VisionApp.swift */,
+				B20000000000000000000010 /* VisionTheatre.swift */,
+				B20000000000000000000012 /* VisionTheatreWindow.swift */,
 				B2000000000000000000000C /* Assets.xcassets */,
 			);
 			path = "../AITechUpdateVision";
@@ -578,6 +596,7 @@
 			files = (
 				A6070B9CF28E71610AA267AE /* Assets.xcassets in Resources */,
 				9F1A2B3C4D5E6F708192A3B5 /* PrivacyInfo.xcprivacy in Resources */,
+				A310000000000000000000C2 /* remote-config.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -664,6 +683,9 @@
 				A31000000000000000000062 /* AppTweaks.swift in Sources */,
 				A31000000000000000000072 /* StoryAudioPlayer.swift in Sources */,
 				A31000000000000000000082 /* CarPlaySceneDelegate.swift in Sources */,
+				A31000000000000000000092 /* SupportChat.swift in Sources */,
+				A310000000000000000000A2 /* SupportChatView.swift in Sources */,
+				A310000000000000000000B2 /* RemoteConfig.swift in Sources */,
 				A22000000000000000000052 /* AccountView.swift in Sources */,
 				A22000000000000000000062 /* ProfileEditView.swift in Sources */,
 				A22000000000000000000072 /* DeleteAccountView.swift in Sources */,
@@ -708,6 +730,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				B20000000000000000000005 /* VisionApp.swift in Sources */,
+				B20000000000000000000011 /* VisionTheatre.swift in Sources */,
+				B20000000000000000000013 /* VisionTheatreWindow.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
