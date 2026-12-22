@@ -15,6 +15,9 @@ struct ContentView: View {
     // 3.1: remote feature flags (phased rollouts) and the optional app
     // lock live at the root alongside the other stores.
     @StateObject private var flags = FeatureFlags()
+    // 3.2: remote config (Coming soon rows, links, support copy,
+    // banner, minimum-version gate) beside the flags.
+    @StateObject private var remoteConfig = RemoteConfig()
     @StateObject private var appLock = AppLockManager()
     @AppStorage("hasCompletedSetup") private var hasCompletedSetup = false
     @AppStorage("darkModeEnabled") private var darkModeEnabled = true
@@ -136,6 +139,7 @@ struct ContentView: View {
             .environmentObject(bookmarks)
             .environmentObject(auth)
             .environmentObject(flags)
+            .environmentObject(remoteConfig)
 
             if !hasCompletedSetup && !showSplash && !isScreenshotRun {
                 OnboardingView()
@@ -164,6 +168,18 @@ struct ContentView: View {
                 }
                 .transition(.opacity)
                 .zIndex(2)
+            }
+
+            // 3.2: minimum-version gate — above the splash (zIndex 3),
+            // below the privacy shield (zIndex 4), so a locked app
+            // still shows the shield first.
+            if remoteConfig.updateRequired {
+                UpdateRequiredView(
+                    message: remoteConfig.updateMessage,
+                    appStoreURL: remoteConfig.appStoreURL
+                )
+                .transition(.opacity)
+                .zIndex(3)
             }
 
             // 3.1 app lock: the navy shield sits above everything —
@@ -196,6 +212,7 @@ struct ContentView: View {
             .environmentObject(bookmarks)
             .environmentObject(auth)
             .environmentObject(flags)
+            .environmentObject(remoteConfig)
         }
         .sheet(item: $routedVideo) { video in
             NavigationStack {
@@ -217,6 +234,7 @@ struct ContentView: View {
             .environmentObject(bookmarks)
             .environmentObject(auth)
             .environmentObject(flags)
+            .environmentObject(remoteConfig)
         }
         .onAppear {
             // Cold launch never delivers a scenePhase change, so the
@@ -241,6 +259,7 @@ struct ContentView: View {
             // UserDefaults cache are already in place, so nothing waits
             // on this).
             Task { await flags.refresh() }
+            Task { await remoteConfig.refresh() }
         }
         // 3.1 tweak 5: a light tap as the tab changes.
         .onChange(of: selectedTab) { _, _ in
@@ -264,6 +283,7 @@ struct ContentView: View {
                 // prompts right away. A story sheet is dismissed first
                 // so it cannot sit above the shield.
                 Task { await flags.refresh() }
+            Task { await remoteConfig.refresh() }
                 appLock.noteForeground()
                 if appLock.isLocked {
                     hideStoriesForPrivacyShield()
@@ -418,6 +438,7 @@ struct ContentView: View {
 /// membership) and the app info, all in the app's own styling.
 struct MoreView: View {
     @EnvironmentObject private var membership: MembershipStore
+    @EnvironmentObject private var remoteConfig: RemoteConfig
 
     @State private var currentIconName: String? = UIApplication.shared.alternateIconName
 
@@ -500,52 +521,21 @@ struct MoreView: View {
                 .listRowBackground(Color.rowBackground)
 
                 Section {
-                    HStack(spacing: 12) {
-                        Image(systemName: "applewatch")
-                            .foregroundColor(.accentText)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L("Apple Watch app"))
-                                .foregroundColor(.primaryText)
-                            Text(L("Headlines and summaries on your wrist"))
-                                .font(.caption)
-                                .foregroundColor(.secondaryText)
-                        }
-                    }
-                    HStack(spacing: 12) {
-                        Image(systemName: "visionpro")
-                            .foregroundColor(.accentText)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L("Vision Pro app"))
-                                .foregroundColor(.primaryText)
-                            Text(L("The feed in a big spatial window"))
-                                .font(.caption)
-                                .foregroundColor(.secondaryText)
-                        }
-                    }
-                    HStack(spacing: 12) {
-                        Image(systemName: "tv")
-                            .foregroundColor(.accentText)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L("Apple TV app"))
-                                .foregroundColor(.primaryText)
-                            Text(L("The feed on your big screen"))
-                                .font(.caption)
-                                .foregroundColor(.secondaryText)
-                        }
-                    }
-                    HStack(spacing: 12) {
-                        Image(systemName: "desktopcomputer")
-                            .foregroundColor(.accentText)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L("Mac app"))
-                                .foregroundColor(.primaryText)
-                            Text(L("The feed in a window on your Mac"))
-                                .font(.caption)
-                                .foregroundColor(.secondaryText)
+                    ForEach(remoteConfig.comingSoonRows) { row in
+                        HStack(spacing: 12) {
+                            Image(systemName: row.symbol ?? "")
+                                .foregroundColor(.accentText)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(L(row.title ?? ""))
+                                    .foregroundColor(.primaryText)
+                                Text(L(row.subtitle ?? ""))
+                                    .font(.caption)
+                                    .foregroundColor(.secondaryText)
+                            }
                         }
                     }
                 } header: {
-                    Text(L("Coming soon in 3.1"))
+                    Text(L(remoteConfig.comingSoonTitle))
                 }
                 .listRowBackground(Color.rowBackground)
 
