@@ -126,8 +126,15 @@ final class TVFeedStore: ObservableObject {
 @MainActor
 final class TVMembershipStore: ObservableObject {
     static let monthlyProductID = "com.aitechupdate.app.plus.monthly"
+    static let annualProductID = "com.aitechupdate.app.plus.annual"
+    static let allProductIDs = [monthlyProductID, annualProductID]
+    static let supporterProductIDs: Set<String> = [monthlyProductID, annualProductID]
 
-    @Published private(set) var product: Product?
+    @Published private(set) var monthlyProduct: Product?
+    @Published private(set) var annualProduct: Product?
+
+    /// The monthly product, under its pre-3.3 name.
+    var product: Product? { monthlyProduct }
     @Published private(set) var isSupporter = false
     @Published private(set) var isWorking = false
     @Published var message: String?
@@ -148,11 +155,28 @@ final class TVMembershipStore: ObservableObject {
 
     func loadProduct() async {
         do {
-            let products = try await Product.products(for: [Self.monthlyProductID])
-            product = products.first
+            let products = try await Product.products(for: Self.allProductIDs)
+            monthlyProduct = products.first { $0.id == Self.monthlyProductID }
+            annualProduct = products.first { $0.id == Self.annualProductID }
         } catch {
-            product = nil
+            monthlyProduct = nil
+            annualProduct = nil
         }
+    }
+
+    /// The monthly plan's introductory offer, when App Store Connect
+    /// has one (the 3.3 free trial, once created — see
+    /// plus-package/PLUS-PACKAGE.md); nil until then.
+    var monthlyIntroductoryOffer: Product.SubscriptionOffer? {
+        monthlyProduct?.subscription?.introductoryOffer
+    }
+
+    /// True only when the monthly plan really carries a free-trial
+    /// introductory offer right now — the Plus screen's trial lines
+    /// key off this, never off copy alone. (This app has no remote
+    /// config; StoreKit's own answer is the gate here.)
+    var hasMonthlyFreeTrial: Bool {
+        monthlyIntroductoryOffer?.paymentMode == .freeTrial
     }
 
     /// The entitlement is whatever Apple's current-entitlements stream
@@ -161,7 +185,7 @@ final class TVMembershipStore: ObservableObject {
         var active = false
         for await result in Transaction.currentEntitlements {
             if case .verified(let transaction) = result,
-               transaction.productID == Self.monthlyProductID,
+               Self.supporterProductIDs.contains(transaction.productID),
                transaction.revocationDate == nil {
                 active = true
             }
@@ -169,8 +193,8 @@ final class TVMembershipStore: ObservableObject {
         isSupporter = active
     }
 
-    func purchase() async {
-        guard let product else { return }
+    /// Buys whichever plan the user tapped (monthly or annual).
+    func purchase(_ product: Product) async {
         isWorking = true
         defer { isWorking = false }
         do {
@@ -194,6 +218,12 @@ final class TVMembershipStore: ObservableObject {
         } catch {
             message = "The purchase didn't go through. Nothing was charged — you can try again."
         }
+    }
+
+    /// The pre-3.3 entry point: buys the monthly plan.
+    func purchase() async {
+        guard let monthlyProduct else { return }
+        await purchase(monthlyProduct)
     }
 
     func restore() async {
@@ -447,6 +477,25 @@ struct TVPlusView: View {
     @ObservedObject var store: TVMembershipStore
     @Environment(\.dismiss) private var dismiss
 
+    /// What Plus includes — the approved 3.3 list, identical on every
+    /// platform so the offer reads the same everywhere. Every line
+    /// maps to a scope item (see ~/workspace/ai-tech-update-3.3/
+    /// SCOPE.md); only list what actually exists.
+    private static let benefits: [String] = [
+        "Listen to every story — every article read aloud in the channel's own narration voice.",
+        "See it here first — new videos and stories show up in the app for Plus members before they go up on YouTube.",
+        "The full archive — every story in the app, not just the latest ones, with search across all of it.",
+        "Read the transcript — full video transcripts, right in the app.",
+        "Instant topic alerts — pick the topics you follow and get pinged the moment a matching story lands.",
+        "Take it offline — save stories and their audio to read and listen with no connection. Your saved list follows you across your devices.",
+        "Your feed, your way — mute the topics you don't care about and order the feed the way you like it.",
+        "The Vision Pro theatre — the immersive theatre is a Plus extra on Vision Pro.",
+        "A weekly deep-dive — one longer Plus-only briefing in the app, every week.",
+        "Priority support — message us in the app and Plus questions get answered first.",
+        "The Supporter badge — in the app, with our thanks.",
+    ]
+
+
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
             HStack(spacing: 16) {
@@ -456,32 +505,53 @@ struct TVPlusView: View {
                     TVLabelChip(text: "Supporter")
                 }
                 Spacer()
-                if let product = store.product {
-                    Text("\(product.displayPrice)/month")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(Brand.lime)
-                }
             }
-            Text("A supporter membership for viewers who want to back the channel directly. Today it carries the Supporter badge in the app and our thanks — more supporter extras will be added over time, and we'll only ever list ones that actually exist.")
+            Text("The channel is free for everyone, and it stays that way. Plus is for viewers who want to back the channel directly — and get more from the app while they're at it. No sponsors, no ads dressed as news: Plus is how this channel stays independent.")
                 .font(.body)
                 .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(Self.benefits, id: \.self) { benefit in
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(Brand.lime)
+                        Text(benefit)
+                            .font(.body)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
             if store.isSupporter {
                 Text("You're a supporter — thank you.")
                     .font(.headline)
                 Link(destination: URL(string: "https://apps.apple.com/account/subscriptions")!) {
                     Label("Manage your subscription", systemImage: "gearshape")
                 }
-            } else if let product = store.product {
-                Button {
-                    Task { await store.purchase() }
-                } label: {
-                    Label("Subscribe — \(product.displayPrice)/month", systemImage: "star.fill")
-                        .frame(maxWidth: .infinity)
+            } else if store.monthlyProduct != nil || store.annualProduct != nil {
+                if let monthly = store.monthlyProduct {
+                    Button {
+                        Task { await store.purchase(monthly) }
+                    } label: {
+                        Label(store.hasMonthlyFreeTrial ? "Start free trial — then \(monthly.displayPrice)/month" : "Subscribe — \(monthly.displayPrice)/month", systemImage: "star.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Brand.lime)
+                    .foregroundStyle(Brand.navy)
+                    .disabled(store.isWorking)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Brand.lime)
-                .foregroundStyle(Brand.navy)
-                .disabled(store.isWorking)
+                if let annual = store.annualProduct {
+                    Button {
+                        Task { await store.purchase(annual) }
+                    } label: {
+                        Label("Subscribe — \(annual.displayPrice)/year", systemImage: "calendar")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(store.isWorking)
+                    Text("Yearly works out to about four months on us next to paying monthly.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 Button("Restore Purchases") {
                     Task { await store.restore() }
                 }
@@ -496,7 +566,9 @@ struct TVPlusView: View {
                     .font(.subheadline)
                     .foregroundStyle(Brand.lime)
             }
-            Text("The subscription auto-renews monthly until cancelled. Cancel anytime in your Apple ID subscription settings. Payment is charged to your Apple ID.")
+            Text(store.hasMonthlyFreeTrial
+                 ? "The free trial is for new subscribers. After the trial, and on the yearly plan, the subscription auto-renews at the price shown until cancelled. Cancel anytime in your Apple ID subscription settings. Payment is charged to your Apple ID."
+                 : "The subscription auto-renews at the price shown until cancelled. Cancel anytime in your Apple ID subscription settings. Payment is charged to your Apple ID.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack(spacing: 20) {
@@ -510,7 +582,7 @@ struct TVPlusView: View {
         .padding(64)
         .frame(maxWidth: 1200, alignment: .leading)
         .task {
-            if store.product == nil {
+            if store.monthlyProduct == nil && store.annualProduct == nil {
                 await store.loadProduct()
             }
             await store.refreshEntitlement()
