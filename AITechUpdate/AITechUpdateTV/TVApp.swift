@@ -2,6 +2,8 @@ import SwiftUI
 import Foundation
 import CoreImage
 import CoreImage.CIFilterBuiltins
+import Combine
+import StoreKit
 
 // AI Tech Update — native tvOS app (v1)
 // The story feed on the big screen: a focus-driven grid of story cards
@@ -13,6 +15,14 @@ import CoreImage.CIFilterBuiltins
 // Reads the same live content feed as the iPhone app, the website, the
 // visionOS app and the Mac app. SwiftUI + Foundation (+ CoreImage for the
 // QR hand-off): no UIKit, no WebKit.
+//
+// App Review fix (same Guideline 2.1(b) issue the visionOS review
+// flagged): the tvOS app had no AI Tech Update Plus surface at all. The
+// TV target shares the iOS app's bundle ID, so the same product applies.
+// This file now carries a self-contained StoreKit 2 membership store
+// (TVMembershipStore, the iOS MembershipStore's logic) and a Plus screen
+// reachable from a "Plus" button in the main view's toolbar, beside
+// Refresh (TVPlusView).
 
 // MARK: - Feed wire format (matches the shared content.json)
 
@@ -103,6 +113,109 @@ final class TVFeedStore: ObservableObject {
     }
 }
 
+// MARK: - Membership (StoreKit 2)
+
+/// AI Tech Update Plus on tvOS — the same supporter subscription the
+/// iPhone app sells. The TV target shares the iOS app's bundle ID
+/// (com.aitechupdate.app), so the product created in App Store Connect
+/// (com.aitechupdate.app.plus.monthly) is the same product here. This is
+/// the iOS MembershipStore's logic, kept in this file so the TV app
+/// stays self-contained like the rest of it: it loads the product, tracks
+/// whether the supporter entitlement is active, and handles buying and
+/// restoring.
+@MainActor
+final class TVMembershipStore: ObservableObject {
+    static let monthlyProductID = "com.aitechupdate.app.plus.monthly"
+
+    @Published private(set) var product: Product?
+    @Published private(set) var isSupporter = false
+    @Published private(set) var isWorking = false
+    @Published var message: String?
+
+    private var updatesTask: Task<Void, Never>?
+
+    init() {
+        updatesTask = listenForTransactions()
+        Task {
+            await loadProduct()
+            await refreshEntitlement()
+        }
+    }
+
+    deinit {
+        updatesTask?.cancel()
+    }
+
+    func loadProduct() async {
+        do {
+            let products = try await Product.products(for: [Self.monthlyProductID])
+            product = products.first
+        } catch {
+            product = nil
+        }
+    }
+
+    /// The entitlement is whatever Apple's current-entitlements stream
+    /// says — never a local flag that could drift from reality.
+    func refreshEntitlement() async {
+        var active = false
+        for await result in Transaction.currentEntitlements {
+            if case .verified(let transaction) = result,
+               transaction.productID == Self.monthlyProductID,
+               transaction.revocationDate == nil {
+                active = true
+            }
+        }
+        isSupporter = active
+    }
+
+    func purchase() async {
+        guard let product else { return }
+        isWorking = true
+        defer { isWorking = false }
+        do {
+            let result = try await product.purchase()
+            switch result {
+            case .success(let verification):
+                if case .verified(let transaction) = verification {
+                    await transaction.finish()
+                    await refreshEntitlement()
+                    message = "Thank you — you're now a supporter."
+                } else {
+                    message = "Apple couldn't verify that purchase. If you were charged, tap Restore Purchases."
+                }
+            case .userCancelled:
+                break
+            case .pending:
+                message = "Your purchase is pending approval. It will activate here once Apple confirms it."
+            @unknown default:
+                break
+            }
+        } catch {
+            message = "The purchase didn't go through. Nothing was charged — you can try again."
+        }
+    }
+
+    func restore() async {
+        isWorking = true
+        defer { isWorking = false }
+        try? await AppStore.sync()
+        await refreshEntitlement()
+        message = isSupporter ? "Your membership is active — thank you." : "No active membership was found for your Apple ID."
+    }
+
+    private func listenForTransactions() -> Task<Void, Never> {
+        Task { [weak self] in
+            for await result in Transaction.updates {
+                if case .verified(let transaction) = result {
+                    await transaction.finish()
+                }
+                await self?.refreshEntitlement()
+            }
+        }
+    }
+}
+
 // MARK: - Brand
 
 enum Brand {
@@ -163,6 +276,8 @@ struct TVQRCodeView: View {
 
 struct TVHomeView: View {
     @StateObject private var store = TVFeedStore()
+    @StateObject private var membership = TVMembershipStore()
+    @State private var showingPlus = false
 
     private let columns = [
         GridItem(.adaptive(minimum: 520), spacing: 48)
@@ -197,12 +312,22 @@ struct TVHomeView: View {
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button {
+                        showingPlus = true
+                    } label: {
+                        Label("Plus", systemImage: "crown.fill")
+                    }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
                         Task { await store.load() }
                     } label: {
                         Label("Refresh", systemImage: "arrow.clockwise")
                     }
                     .disabled(store.isLoading)
                 }
+            }
+            .sheet(isPresented: $showingPlus) {
+                TVPlusView(store: membership)
             }
             .navigationDestination(for: TVFeedItem.self) { story in
                 TVStoryView(story: story)
@@ -307,6 +432,89 @@ struct TVStoryView: View {
             .frame(maxWidth: 1400, alignment: .leading)
         }
         .navigationTitle("Story")
+    }
+}
+
+/// The Plus screen: where AI Tech Update Plus lives in the tvOS app.
+/// Reached from the "Plus" button in the main view's toolbar (beside
+/// Refresh) — both are standard focusable buttons, so on the Siri Remote
+/// the reviewer moves focus up to the toolbar and selects "Plus". Shows
+/// the membership price, Subscribe and Restore Purchases, and — for
+/// existing supporters — the active state and a manage-subscription
+/// link. Copy matches the iPhone app's Support screen so the offer reads
+/// the same on every platform.
+struct TVPlusView: View {
+    @ObservedObject var store: TVMembershipStore
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            HStack(spacing: 16) {
+                Text("AI Tech Update Plus")
+                    .font(.title.weight(.bold))
+                if store.isSupporter {
+                    TVLabelChip(text: "Supporter")
+                }
+                Spacer()
+                if let product = store.product {
+                    Text("\(product.displayPrice)/month")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(Brand.lime)
+                }
+            }
+            Text("A supporter membership for viewers who want to back the channel directly. Today it carries the Supporter badge in the app and our thanks — more supporter extras will be added over time, and we'll only ever list ones that actually exist.")
+                .font(.body)
+                .foregroundStyle(.secondary)
+            if store.isSupporter {
+                Text("You're a supporter — thank you.")
+                    .font(.headline)
+                Link(destination: URL(string: "https://apps.apple.com/account/subscriptions")!) {
+                    Label("Manage your subscription", systemImage: "gearshape")
+                }
+            } else if let product = store.product {
+                Button {
+                    Task { await store.purchase() }
+                } label: {
+                    Label("Subscribe — \(product.displayPrice)/month", systemImage: "star.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Brand.lime)
+                .foregroundStyle(Brand.navy)
+                .disabled(store.isWorking)
+                Button("Restore Purchases") {
+                    Task { await store.restore() }
+                }
+                .disabled(store.isWorking)
+            } else {
+                Text("Membership isn't available right now — please check back soon.")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+            }
+            if let message = store.message {
+                Text(message)
+                    .font(.subheadline)
+                    .foregroundStyle(Brand.lime)
+            }
+            Text("The subscription auto-renews monthly until cancelled. Cancel anytime in your Apple ID subscription settings. Payment is charged to your Apple ID.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 20) {
+                Link("Terms of Use", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula")!)
+                Link("Privacy Policy", destination: URL(string: "https://aitechupdate.ca/#privacy")!)
+            }
+            .font(.caption)
+            Button("Done") { dismiss() }
+                .buttonStyle(.bordered)
+        }
+        .padding(64)
+        .frame(maxWidth: 1200, alignment: .leading)
+        .task {
+            if store.product == nil {
+                await store.loadProduct()
+            }
+            await store.refreshEntitlement()
+        }
     }
 }
 
