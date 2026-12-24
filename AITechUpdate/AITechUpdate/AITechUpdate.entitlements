@@ -12,5 +12,10 @@
 	<array>
 		<string>Default</string>
 	</array>
+	<!-- 3.3: iCloud key-value storage for the Plus saved-list sync
+	     (BookmarksStore). Requires the iCloud capability on the App ID
+	     so the provisioning profile carries it — see IMPLEMENTATION.md. -->
+	<key>com.apple.developer.ubiquity-kvstore-identifier</key>
+	<string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>
 </dict>
 </plist>

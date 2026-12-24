@@ -4,11 +4,13 @@ import SwiftUI
 
 // MARK: - Bookmarks
 
-/// Saved videos and articles, kept on this device only. Follows the same
-/// shape as MembershipStore: an ObservableObject injected at the app root,
-/// with its state persisted to UserDefaults so saves survive relaunches.
-/// Nothing here leaves the device — bookmarks are a reading-list feature,
-/// not an account feature.
+/// Saved videos and articles. Follows the same shape as
+/// MembershipStore: an ObservableObject injected at the app root, with
+/// its state persisted to UserDefaults so saves survive relaunches.
+/// Local-first by design — bookmarks are a reading-list feature, not
+/// an account feature. 3.3 adds one opt-in-by-entitlement exception:
+/// Plus members' lists also sync through their own iCloud key-value
+/// store (see the iCloud sync section below).
 @MainActor
 final class BookmarksStore: ObservableObject {
     @Published private(set) var savedVideoIDs: Set<String>
@@ -59,6 +61,7 @@ final class BookmarksStore: ObservableObject {
             UserDefaults.standard.set(Array(removedVideoIDs), forKey: Self.removedVideoKey)
         }
         UserDefaults.standard.set(Array(savedVideoIDs), forKey: Self.videoKey)
+        pushToCloudIfEnabled()
         onToggle?()
         // 3.1 tweak 5: a light tap confirms the save.
         Haptics.lightTap()
@@ -75,6 +78,7 @@ final class BookmarksStore: ObservableObject {
             UserDefaults.standard.set(Array(removedArticleIDs), forKey: Self.removedArticleKey)
         }
         UserDefaults.standard.set(Array(savedArticleIDs), forKey: Self.articleKey)
+        pushToCloudIfEnabled()
         onToggle?()
         // 3.1 tweak 5: a light tap confirms the save.
         Haptics.lightTap()
@@ -96,6 +100,77 @@ final class BookmarksStore: ObservableObject {
             savedArticleIDs = mergedArticles
             UserDefaults.standard.set(Array(mergedArticles), forKey: Self.articleKey)
         }
+        // A merge from any sync source makes the local sets the most
+        // complete copy this device has seen — share it onward.
+        pushToCloudIfEnabled()
+    }
+
+    // MARK: iCloud sync (3.3, Plus — scope item 10)
+
+    /// Saved-list sync for Plus members, through the user's iCloud
+    /// key-value store. It deliberately does NOT ride the app's
+    /// Supabase identity: the support-chat sign-in is anonymous and
+    /// per-install, so it cannot follow a user across devices, and no
+    /// sign-in screen is added for this. iCloud KV needs no account
+    /// UI at all — it is the user's own iCloud, keyed to the App ID
+    /// (the ubiquity-kvstore entitlement in AITechUpdate.entitlements).
+    ///
+    /// Free saves stay on this device, exactly as before: ContentView
+    /// enables this only while MembershipStore says the user is a
+    /// supporter. Merging follows the same rule as the account sync
+    /// above — union only, tombstones respected — so a sync can never
+    /// delete a save or resurrect an un-save.
+    private static let cloudVideoKey = "icloud.savedVideoIDs"
+    private static let cloudArticleKey = "icloud.savedArticleIDs"
+
+    private var cloudSyncEnabled = false
+    private var cloudObserver: NSObjectProtocol?
+
+    /// Turns Plus saved-list sync on or off. Turning it on pushes this
+    /// device's list up and merges whatever the other devices left
+    /// there; turning it off just stops — the cloud copy is left as it
+    /// stands for the next time the entitlement is active.
+    func setCloudSyncEnabled(_ enabled: Bool) {
+        guard enabled != cloudSyncEnabled else { return }
+        cloudSyncEnabled = enabled
+        if enabled {
+            cloudObserver = NotificationCenter.default.addObserver(
+                forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
+                object: NSUbiquitousKeyValueStore.default,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.pullFromCloud()
+                }
+            }
+            pushToCloud()
+            pullFromCloud()
+        } else {
+            if let cloudObserver {
+                NotificationCenter.default.removeObserver(cloudObserver)
+            }
+            cloudObserver = nil
+        }
+    }
+
+    private func pushToCloudIfEnabled() {
+        guard cloudSyncEnabled else { return }
+        pushToCloud()
+    }
+
+    private func pushToCloud() {
+        let cloud = NSUbiquitousKeyValueStore.default
+        cloud.set(Array(savedVideoIDs), forKey: Self.cloudVideoKey)
+        cloud.set(Array(savedArticleIDs), forKey: Self.cloudArticleKey)
+        cloud.synchronize()
+    }
+
+    private func pullFromCloud() {
+        let cloud = NSUbiquitousKeyValueStore.default
+        let videos = Set(cloud.array(forKey: Self.cloudVideoKey) as? [String] ?? [])
+        let articles = Set(cloud.array(forKey: Self.cloudArticleKey) as? [String] ?? [])
+        guard !videos.isEmpty || !articles.isEmpty else { return }
+        applyRemoteSaved(videoIDs: videos, articleIDs: articles)
     }
 
     /// Drops tombstones for IDs the server no longer holds — the
@@ -145,6 +220,13 @@ struct ArticleBookmarkButton: View {
         let saved = bookmarks.isArticleSaved(article.id)
         Button {
             bookmarks.toggleArticle(article.id)
+            // 3.3 (offline saves): saving pins the story's body and
+            // audio on device; un-saving releases them.
+            if bookmarks.isArticleSaved(article.id) {
+                OfflineStoryStore.pin(article: article)
+            } else {
+                OfflineStoryStore.unpin(articleID: article.id)
+            }
         } label: {
             Label(L(saved ? "Saved" : "Save"),
                   systemImage: saved ? "bookmark.fill" : "bookmark")

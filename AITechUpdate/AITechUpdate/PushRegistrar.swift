@@ -80,6 +80,14 @@ enum PushRegistrar {
             "token": token,
             "topics": selectedTopics,
             "platform": "ios",
+            // 3.3 (Plus topic alerts): the alert-delivery tier for this
+            // device. MembershipStore keeps the flag in step with the
+            // StoreKit entitlement and re-registers when it flips, so
+            // the backend can send Plus members' topic alerts instantly
+            // at publish time while everyone else keeps the standard
+            // (batched) delivery they have always had. Free behaviour
+            // is unchanged — the flag is simply false.
+            "plus_instant": UserDefaults.standard.bool(forKey: MembershipStore.plusInstantAlertsKey),
 ]
         request.httpBody = try? JSONSerialization.data(withJSONObject: body)
         _ = try? await URLSession.shared.data(for: request)

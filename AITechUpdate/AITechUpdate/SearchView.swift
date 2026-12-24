@@ -8,8 +8,15 @@ import SwiftUI
 /// reader pages as everywhere else.
 struct SearchView: View {
     @EnvironmentObject private var store: ContentStore
+    // 3.3: search runs over the archive as this viewer may see it —
+    // free installs search the recent stories; Plus searches all of
+    // it (scope item 9). Early-access and mute/order rules apply too.
+    @EnvironmentObject private var membership: MembershipStore
+    @EnvironmentObject private var remoteConfig: RemoteConfig
     @Environment(\.horizontalSizeClass) private var sizeClass
     @AppStorage("appLanguage") private var appLanguage = "system"
+    @AppStorage(PlusFeed.mutedTopicsKey) private var mutedTopicsCSV = ""
+    @AppStorage(PlusFeed.orderKey) private var feedOrder = "newest"
     /// Seeded by ContentView when a Siri search intent lands; applied to
     /// the local query once, then cleared.
     @AppStorage("siriSearchQuery") private var siriSearchQuery = ""
@@ -20,16 +27,34 @@ struct SearchView: View {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    private var presentedVideos: [Video] {
+        PlusFeed.videos(store.videos,
+                        isSupporter: membership.isSupporter,
+                        earlyAccessEnabled: remoteConfig.plusEarlyAccessEnabled,
+                        archiveLimit: remoteConfig.plusFreeArchiveLimit,
+                        mutedTopicsCSV: mutedTopicsCSV,
+                        order: feedOrder)
+    }
+
+    private var presentedArticles: [Article] {
+        PlusFeed.articles(store.articles,
+                          isSupporter: membership.isSupporter,
+                          earlyAccessEnabled: remoteConfig.plusEarlyAccessEnabled,
+                          archiveLimit: remoteConfig.plusFreeArchiveLimit,
+                          mutedTopicsCSV: mutedTopicsCSV,
+                          order: feedOrder)
+    }
+
     private var videoResults: [Video] {
         guard !trimmedQuery.isEmpty else { return [] }
-        return store.videos.filter {
+        return presentedVideos.filter {
             $0.title.localizedCaseInsensitiveContains(trimmedQuery)
         }
     }
 
     private var articleResults: [Article] {
         guard !trimmedQuery.isEmpty else { return [] }
-        return store.articles.filter {
+        return presentedArticles.filter {
             $0.title.localizedCaseInsensitiveContains(trimmedQuery)
         }
     }

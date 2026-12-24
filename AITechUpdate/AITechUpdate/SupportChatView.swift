@@ -31,6 +31,11 @@ final class SupportChatStore: ObservableObject {
     private var identity: SupportChatService.Identity?
     private var pollTask: Task<Void, Never>?
 
+    /// 3.3 (priority support): the owner's Plus entitlement, kept in
+    /// step by SupportView (which owns the MembershipStore). Passed to
+    /// openThread so the thread row carries the flag for the console.
+    var isPlus = false
+
     struct PendingMessage: Identifiable, Equatable {
         let clientID: String
         let body: String
@@ -70,7 +75,7 @@ final class SupportChatStore: ObservableObject {
             let identity = try await SupportChatService.identity(
                 auth: auth, allowAnonymous: true)
             self.identity = identity
-            let thread = try await SupportChatService.openThread(identity: identity)
+            let thread = try await SupportChatService.openThread(identity: identity, isPlus: isPlus)
             self.thread = thread
             await reloadMessages()
             if thread.unreadForUser > 0 {

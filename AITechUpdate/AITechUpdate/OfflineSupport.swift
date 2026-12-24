@@ -193,3 +193,165 @@ struct OfflineBannerView: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+// MARK: - Saved-story offline store (3.3, scope item 5)
+//
+// Saving a story now pins it for offline use, not just into the
+// bookmarks list:
+//
+//   - The article body is snapshotted to Application Support, so the
+//     story stays readable after it rotates out of the feed (the feed
+//     cache alone can't promise that — it holds only the current
+//     feed). ContentStore unions the pinned copies back into its
+//     article list on every feed apply; the feed's own copy wins when
+//     both exist.
+//   - The story's narrated MP3 (its feed `audioUrl`) is downloaded
+//     beside the snapshot, and the reader plays the local file when
+//     one exists — Read Aloud works with no connection for saved
+//     stories.
+//
+// Un-saving removes both files. Application Support (not Caches) is
+// deliberate: these are user-chosen saves, so the Settings "Clear
+// Cache" sweep and the system's storage-pressure purge must not take
+// them. Video playback still needs a connection (it is YouTube); a
+// saved video's thumbnail already persists through FeedImageCache.
+enum OfflineStoryStore {
+
+    /// The on-disk shape of a pinned article: every Article field the
+    /// reader needs, in Codable form (Article itself is not Codable).
+    private struct PinnedArticle: Codable {
+        var id: String
+        var title: String
+        var byline: String
+        var label: String
+        var categories: [String]
+        var videoID: String?
+        var paragraphs: [String]
+        var feedBucket: String?
+        var websiteURL: String?
+        var audioURL: String?
+        var plusEarlyUntil: Date?
+        var transcript: String?
+        var transcriptURL: String?
+
+        init(_ article: Article) {
+            id = article.id
+            title = article.title
+            byline = article.byline
+            label = article.label
+            categories = article.categories.map(\.rawValue)
+            videoID = article.videoID
+            paragraphs = article.paragraphs
+            feedBucket = article.feedBucket?.rawValue
+            websiteURL = article.websiteURL?.absoluteString
+            audioURL = article.audioURL?.absoluteString
+            plusEarlyUntil = article.plusEarlyUntil
+            transcript = article.transcript
+            transcriptURL = article.transcriptURL?.absoluteString
+        }
+
+        var article: Article {
+            Article(
+                id: id,
+                title: title,
+                byline: byline,
+                label: label,
+                categories: categories.compactMap { Category(rawValue: $0) },
+                videoID: videoID,
+                paragraphs: paragraphs,
+                feedBucket: feedBucket.flatMap { RecentFilter(rawValue: $0) },
+                websiteURL: websiteURL.flatMap { URL(string: $0) },
+                audioURL: audioURL.flatMap { URL(string: $0) },
+                plusEarlyUntil: plusEarlyUntil,
+                transcript: transcript,
+                transcriptURL: transcriptURL.flatMap { URL(string: $0) }
+            )
+        }
+    }
+
+    private static var directory: URL? {
+        guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+            return nil
+        }
+        return support.appendingPathComponent("OfflineStories", isDirectory: true)
+    }
+
+    /// Story ids become file names; feed ids are URL-ish slugs, so
+    /// anything outside a conservative set folds to "-".
+    private static func fileStem(for id: String) -> String {
+        String(id.map { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" || $0 == "." ? $0 : "-" })
+    }
+
+    private static func snapshotURL(for id: String) -> URL? {
+        directory?.appendingPathComponent("\(fileStem(for: id)).json")
+    }
+
+    private static func audioFileURL(for id: String) -> URL? {
+        directory?.appendingPathComponent("\(fileStem(for: id)).mp3")
+    }
+
+    /// The downloaded narration for a saved story, when it is on disk.
+    /// The reader prefers this over the remote `audioUrl`.
+    static func localAudioURL(forArticleID id: String) -> URL? {
+        guard let file = audioFileURL(for: id),
+              FileManager.default.fileExists(atPath: file.path) else { return nil }
+        return file
+    }
+
+    /// Every pinned article currently on disk, newest feed order
+    /// unknown — callers treat these as archive material appended
+    /// after the live feed's own stories.
+    static func pinnedArticles() -> [Article] {
+        guard let directory,
+              let files = try? FileManager.default.contentsOfDirectory(
+                at: directory, includingPropertiesForKeys: nil) else { return [] }
+        let decoder = JSONDecoder()
+        return files
+            .filter { $0.pathExtension == "json" }
+            .compactMap { url -> Article? in
+                guard let data = try? Data(contentsOf: url),
+                      let pinned = try? decoder.decode(PinnedArticle.self, from: data)
+                else { return nil }
+                return pinned.article
+            }
+            .sorted { $0.id < $1.id }
+    }
+
+    /// Pins a story: snapshot now (synchronous, it is small), audio
+    /// download in the background (it is not). Saving the same story
+    /// again just refreshes the snapshot.
+    static func pin(article: Article) {
+        guard let directory, let snapshot = snapshotURL(for: article.id) else { return }
+        let pinned = PinnedArticle(article)
+        Task.detached(priority: .utility) {
+            try? FileManager.default.createDirectory(
+                at: directory, withIntermediateDirectories: true)
+            if let data = try? JSONEncoder().encode(pinned) {
+                try? data.write(to: snapshot, options: .atomic)
+            }
+        }
+        if let remote = article.audioURL,
+           localAudioURL(forArticleID: article.id) == nil,
+           let destination = audioFileURL(for: article.id) {
+            Task.detached(priority: .utility) {
+                guard let (temp, response) = try? await URLSession.shared.download(from: remote),
+                      (response as? HTTPURLResponse)?.statusCode == 200 else { return }
+                try? FileManager.default.createDirectory(
+                    at: destination.deletingLastPathComponent(),
+                    withIntermediateDirectories: true)
+                try? FileManager.default.removeItem(at: destination)
+                try? FileManager.default.moveItem(at: temp, to: destination)
+            }
+        }
+    }
+
+    /// Un-pins a story: snapshot and audio both go.
+    static func unpin(articleID: String) {
+        if let snapshot = snapshotURL(for: articleID) {
+            try? FileManager.default.removeItem(at: snapshot)
+        }
+        if let audio = audioFileURL(for: articleID) {
+            try? FileManager.default.removeItem(at: audio)
+        }
+    }
+}

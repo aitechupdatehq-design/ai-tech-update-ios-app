@@ -26,11 +26,18 @@ struct SupportThread: Codable, Equatable, Identifiable {
     var unreadForUser: Int
     let createdAt: String?
     let updatedAt: String?
+    /// 3.3 (priority support): true when the thread's owner held the
+    /// Plus entitlement when the thread was (last) opened. Declared by
+    /// the app, like every Plus gate in this build; the support
+    /// console lists flagged threads first. Optional: rows from before
+    /// the column existed decode as nil.
+    var isPlus: Bool?
 
     enum CodingKeys: String, CodingKey {
         case id, app, status, platform
         case userID = "user_id"
         case contactEmail = "contact_email"
+        case isPlus = "is_plus"
         case appVersion = "app_version"
         case osVersion = "os_version"
         case deviceModel = "device_model"
@@ -255,7 +262,25 @@ enum SupportChatService {
     /// call and refreshes the auto-attached context (app version,
     /// platform, OS, device) every time Support is opened, so Andrew
     /// always sees the current build in the console.
-    static func openThread(identity: Identity) async throws -> SupportThread {
+    ///
+    /// 3.3 (priority support): the upsert also carries `is_plus`, the
+    /// caller's Plus entitlement as the app knows it. The column is
+    /// added by the support backend's 3.3 migration (see
+    /// IMPLEMENTATION.md); if a backend without it answers, the
+    /// request fails — so a failed flagged upsert is retried once
+    /// WITHOUT the flag rather than locking the user out of Support
+    /// over a badge. The flag is client-declared, like every other
+    /// Plus gate in this build.
+    static func openThread(identity: Identity, isPlus: Bool = false) async throws -> SupportThread {
+        do {
+            return try await upsertThread(identity: identity, isPlus: isPlus)
+        } catch {
+            guard isPlus else { throw error }
+            return try await upsertThread(identity: identity, isPlus: nil)
+        }
+    }
+
+    private static func upsertThread(identity: Identity, isPlus: Bool?) async throws -> SupportThread {
         var components = URLComponents(
             url: SupabaseConfig.restURL.appendingPathComponent("support_threads"),
             resolvingAgainstBaseURL: false)!
@@ -267,7 +292,7 @@ enum SupportChatService {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("resolution=merge-duplicates,return=representation",
                          forHTTPHeaderField: "Prefer")
-        let payload: [String: Any] = [
+        var payload: [String: Any] = [
             "app": app,
             "user_id": identity.userID,
             "platform": Self.platform,
@@ -275,6 +300,7 @@ enum SupportChatService {
             "os_version": Self.osVersion,
             "device_model": Self.deviceModel,
         ]
+        if let isPlus { payload["is_plus"] = isPlus }
         request.httpBody = try JSONSerialization.data(withJSONObject: payload)
         let (data, response) = try await URLSession.shared.data(for: request)
         try SupabaseHTTP.ensureSuccess(response, data: data)

@@ -254,6 +254,9 @@ struct ContentView: View {
             // alongside the scenePhase start below).
             store.startAutoRefreshLoop()
             auth.attach(bookmarks: bookmarks)
+            // 3.3 (item 10): Plus saved-list sync through iCloud KV,
+            // following the entitlement from the start.
+            bookmarks.setCloudSyncEnabled(membership.isSupporter)
             Task { await auth.restoreSession() }
             // 3.1: first flags fetch of the session (defaults and the
             // UserDefaults cache are already in place, so nothing waits
@@ -264,6 +267,11 @@ struct ContentView: View {
         // 3.1 tweak 5: a light tap as the tab changes.
         .onChange(of: selectedTab) { _, _ in
             Haptics.lightTap()
+        }
+        // 3.3 (item 10): iCloud saved-list sync tracks the Plus
+        // entitlement — on when a purchase lands, off when it lapses.
+        .onChange(of: membership.isSupporter) { _, isSupporter in
+            bookmarks.setCloudSyncEnabled(isSupporter)
         }
         .onChange(of: scenePhase) { _, phase in
             // A Siri intent leaves its pending action in the App Group

@@ -252,14 +252,34 @@ struct SettingsView: View {
 /// main Settings screen.
 struct MoreSettingsView: View {
     @EnvironmentObject private var store: ContentStore
+    // 3.3: the alerts tier and the feed preferences both key off the
+    // Plus entitlement.
+    @EnvironmentObject private var membership: MembershipStore
 
     @AppStorage("pushTopic.apple") private var pushTopicApple = true
     @AppStorage("pushTopic.ai") private var pushTopicAI = true
     @AppStorage("pushTopic.rumours") private var pushTopicRumours = true
     @AppStorage("pushTopic.shorts") private var pushTopicShorts = true
     @AppStorage("hasCompletedSetup") private var hasCompletedSetup = false
+    // 3.3 (item 11): the Plus feed preferences — muted topics as a
+    // comma-joined list, and the feed order. PlusFeed (FeedService)
+    // reads the same keys and applies them only for supporters.
+    @AppStorage(PlusFeed.mutedTopicsKey) private var mutedTopicsCSV = ""
+    @AppStorage(PlusFeed.orderKey) private var feedOrder = "newest"
 
     @State private var isRefreshing = false
+
+    /// One mute switch for a topic, backed by the CSV preference.
+    private func muteBinding(_ topic: String) -> Binding<Bool> {
+        Binding(
+            get: { PlusFeed.mutedTopics(fromCSV: mutedTopicsCSV).contains(topic) },
+            set: { newValue in
+                var topics = PlusFeed.mutedTopics(fromCSV: mutedTopicsCSV)
+                if newValue { topics.insert(topic) } else { topics.remove(topic) }
+                mutedTopicsCSV = topics.sorted().joined(separator: ",")
+            }
+        )
+    }
 
     var body: some View {
         List {
@@ -279,8 +299,60 @@ struct MoreSettingsView: View {
                 Toggle(L("Shorts"), isOn: $pushTopicShorts)
                     .foregroundColor(.primaryText)
                     .onChange(of: pushTopicShorts) { _, _ in PushRegistrar.registerCurrentToken() }
+                // 3.3 (item 4): the delivery tier for those alerts.
+                // Free alerts are unchanged — standard delivery, as
+                // always. Plus members' alerts are sent the moment a
+                // story lands; the tier rides the token registration
+                // (see PushRegistrar) and follows the entitlement.
+                LabeledContent {
+                    Text(L(membership.isSupporter ? "Instant — Plus" : "Standard"))
+                } label: {
+                    Text(L("Alert speed"))
+                }
+                .foregroundColor(.primaryText)
+                if !membership.isSupporter {
+                    Text(L("Plus members get topic alerts the moment a story lands."))
+                        .font(.caption)
+                        .foregroundColor(.secondaryText)
+                }
             } header: {
                 Text(L("Notifications"))
+            }
+            .listRowBackground(Color.rowBackground)
+
+            // 3.3 (item 11): mute topics + feed order, for Plus. The
+            // preferences are stored either way but only take effect
+            // while the entitlement is active (PlusFeed enforces it).
+            Section {
+                if membership.isSupporter {
+                    Text(L("Muted topics disappear from your feed. Order applies to the Home, Watch, Read and Search lists."))
+                        .font(.caption)
+                        .foregroundColor(.secondaryText)
+                    ForEach(SupabaseConfig.topics, id: \.self) { topic in
+                        Toggle(L("Mute \(SupabaseConfig.topicLabel(topic))"), isOn: muteBinding(topic))
+                            .foregroundColor(.primaryText)
+                    }
+                    Picker(selection: $feedOrder) {
+                        Text(L("Newest first")).tag("newest")
+                        Text(L("Oldest first")).tag("oldest")
+                        Text(L("Title A–Z")).tag("title")
+                    } label: {
+                        Text(L("Feed order"))
+                    }
+                    .foregroundColor(.primaryText)
+                } else {
+                    Text(L("Mute the topics you don't care about and order the feed the way you like it — with AI Tech Update Plus."))
+                        .font(.caption)
+                        .foregroundColor(.secondaryText)
+                    NavigationLink {
+                        SupportView()
+                    } label: {
+                        Label(L("See AI Tech Update Plus"), systemImage: "star.fill")
+                            .foregroundColor(.primaryText)
+                    }
+                }
+            } header: {
+                Text(L("Your Feed"))
             }
             .listRowBackground(Color.rowBackground)
 
@@ -365,22 +437,43 @@ let appIconChoices: [AppIconChoice] = [
 
 /// The App Icon settings screen: every icon the app ships, with a
 /// checkmark on the one the Home Screen is currently using.
+/// 3.3 (scope item 13): the alternate icons are a Plus extra — the
+/// default icon stays free for everyone, and an alternate already in
+/// use is never taken away; a non-supporter tapping an alternate gets
+/// the Plus note below instead of the switch.
 struct AppIconPickerView: View {
+    @EnvironmentObject private var membership: MembershipStore
     let currentIconName: String?
     let onSelect: (AppIconChoice) -> Void
+
+    @State private var showPlusNote = false
+
+    private func isLocked(_ choice: AppIconChoice) -> Bool {
+        choice.iconName != nil && !membership.isSupporter
+    }
 
     var body: some View {
         List {
             Section {
                 ForEach(appIconChoices) { choice in
                     Button {
-                        onSelect(choice)
+                        if isLocked(choice) {
+                            showPlusNote = true
+                        } else {
+                            showPlusNote = false
+                            onSelect(choice)
+                        }
                     } label: {
                         HStack(spacing: 12) {
                             AppIconPreview(preview: choice.preview)
                             Text(L(choice.title))
                                 .foregroundColor(.primaryText)
                             Spacer()
+                            if isLocked(choice) {
+                                Image(systemName: "lock.fill")
+                                    .font(.caption)
+                                    .foregroundColor(.secondaryText)
+                            }
                             if choice.iconName == currentIconName {
                                 Image(systemName: "checkmark")
                                     .foregroundColor(.accentText)
@@ -391,6 +484,21 @@ struct AppIconPickerView: View {
                 }
             } footer: {
                 Text(L("The icon changes on your Home Screen right away."))
+            }
+
+            if showPlusNote && !membership.isSupporter {
+                Section {
+                    Text(L("Alternate icons are an AI Tech Update Plus extra."))
+                        .font(.subheadline)
+                        .foregroundColor(.secondaryText)
+                    NavigationLink {
+                        SupportView()
+                    } label: {
+                        Label(L("See AI Tech Update Plus"), systemImage: "star.fill")
+                            .foregroundColor(.primaryText)
+                    }
+                }
+                .listRowBackground(Color.rowBackground)
             }
         }
         .scrollContentBackground(.hidden)
