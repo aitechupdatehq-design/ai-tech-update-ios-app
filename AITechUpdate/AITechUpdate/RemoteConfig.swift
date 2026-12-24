@@ -75,6 +75,12 @@ struct RemoteConfigSet: Codable {
 
     var banner: Banner?
 
+    /// 3.3: the Plus knobs — the early-access window (also the app-side
+    /// kill switch: 0 turns early access off), the free archive cap,
+    /// and whether the Plus screen may show the free-trial wording
+    /// (only once the introductory offer exists in App Store Connect).
+    var plus: Plus?
+
 
     struct ComingSoon: Codable {
 
@@ -148,6 +154,25 @@ struct RemoteConfigSet: Codable {
         var text: String?
 
         var linkURL: String?
+
+    }
+
+
+    struct Plus: Codable {
+
+        /// Hours a new story stays Plus-only. The publish pipeline
+        /// reads this when stamping `plusEarlyUntil`; the app reads
+        /// it only as an on/off switch (0 = early access off).
+        var earlyAccessHours: Double?
+
+        /// How many recent stories free installs see; supporters get
+        /// the full archive. 0 or absent = no cap.
+        var freeArchiveLimit: Int?
+
+        /// Whether the Plus screen may use the free-trial wording.
+        /// Stays false until the trial actually exists in App Store
+        /// Connect (see plus-package/PLUS-PACKAGE.md).
+        var showTrialCopy: Bool?
 
     }
 
@@ -260,6 +285,17 @@ extension RemoteConfigSet {
 
         }
 
+        if let plus {
+
+            // The Plus section's fields are independent switches; the
+            // only way it can be *wrong* is a negative number, which
+            // has no meaning for either knob.
+            if let hours = plus.earlyAccessHours, hours < 0 { return nil }
+
+            if let limit = plus.freeArchiveLimit, limit < 0 { return nil }
+
+        }
+
         return self
 
     }
@@ -324,7 +360,8 @@ extension RemoteConfigSet {
             merchTrackingNote: "Shopping in the merch store? Every order includes tracking — when your order ships, we'll email you the tracking link.",
             supportEmail: "aitechupdatehq@gmail.com"
         ),
-        banner: Banner(enabled: false, id: "", text: "", linkURL: nil)
+        banner: Banner(enabled: false, id: "", text: "", linkURL: nil),
+        plus: Plus(earlyAccessHours: 24, freeArchiveLimit: 20, showTrialCopy: false)
     )
 
 }
@@ -561,6 +598,42 @@ final class RemoteConfig: ObservableObject {
         else { return nil }
 
         return URL(string: sanitized)
+
+    }
+
+
+    // MARK: Plus (3.3)
+
+    /// Early access is on unless the published config zeroes the
+    /// window. The stamps in the feed are absolute, so this value is
+    /// the kill switch, not the clock (see PlusFeed in FeedService).
+    var plusEarlyAccessEnabled: Bool {
+
+        (current.plus?.earlyAccessHours
+            ?? RemoteConfigSet.hardcodedDefault.plus?.earlyAccessHours
+            ?? 24) > 0
+
+    }
+
+
+    /// How many recent stories a free install sees; nil = no cap.
+    var plusFreeArchiveLimit: Int? {
+
+        guard let limit = current.plus?.freeArchiveLimit
+            ?? RemoteConfigSet.hardcodedDefault.plus?.freeArchiveLimit,
+              limit > 0 else { return nil }
+
+        return limit
+
+    }
+
+
+    /// Whether the Plus screen may show the free-trial wording. The
+    /// screen ALSO checks the offer really exists on the product, so
+    /// the copy can never promise a trial that isn't there.
+    var plusShowTrialCopy: Bool {
+
+        current.plus?.showTrialCopy ?? false
 
     }
 

@@ -90,6 +90,16 @@ struct Video: Identifiable, Hashable {
     /// category vocabulary (apple / ai / rumours / shorts) is coarser than
     /// the app's `Category` list. Nil for bundled data.
     var feedBucket: RecentFilter? = nil
+    /// 3.3 (Plus early access): while this date is in the future, the
+    /// story is visible to Plus members only; everyone else sees it
+    /// once the date passes. From the feed's "plusEarlyUntil". Nil for
+    /// bundled data and stories with no early-access window.
+    var plusEarlyUntil: Date? = nil
+    /// 3.3 (Plus): the video's transcript — inline text from the feed's
+    /// "transcript", or a plain-text file at `transcriptURL` from the
+    /// feed's "transcriptUrl". Either, both, or neither may be set.
+    var transcript: String? = nil
+    var transcriptURL: URL? = nil
 
     /// Watch page on YouTube. Falls back to the channel page rather than
     /// force-unwrapping, so a malformed ID can never crash the app.
@@ -146,6 +156,17 @@ struct Article: Identifiable, Hashable {
     /// feeds and stories with no narration yet — the reader then simply
     /// doesn't offer Read Aloud.
     var audioURL: URL? = nil
+    /// 3.3 (Plus early access): while this date is in the future, the
+    /// story is visible to Plus members only. From the feed's
+    /// "plusEarlyUntil". Nil when the story has no early-access window.
+    var plusEarlyUntil: Date? = nil
+    /// 3.3 (Plus): the story's transcript — inline text from the feed's
+    /// "transcript", or a plain-text file at `transcriptURL` from the
+    /// feed's "transcriptUrl". For an article whose story is a video,
+    /// the transcript usually rides the video's feed entry instead;
+    /// the reader looks there too (see ArticleReaderView).
+    var transcript: String? = nil
+    var transcriptURL: URL? = nil
 
     var videoURL: URL? {
         guard let videoID else { return nil }

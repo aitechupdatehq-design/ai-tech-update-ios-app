@@ -8,8 +8,16 @@ import SwiftUI
 struct WatchView: View {
     @EnvironmentObject private var store: ContentStore
     @EnvironmentObject private var bookmarks: BookmarksStore
+    // 3.3: the Plus feed rules (early access, archive cap, mute/order)
+    // — Watch browses the whole video library, so the archive cap
+    // applies here like it does in Read and Search.
+    @EnvironmentObject private var membership: MembershipStore
+    @EnvironmentObject private var remoteConfig: RemoteConfig
     @Environment(\.horizontalSizeClass) private var sizeClass
     @AppStorage("appLanguage") private var appLanguage = "system"
+    // Observed so a change in Settings re-shapes the list on return.
+    @AppStorage(PlusFeed.mutedTopicsKey) private var mutedTopicsCSV = ""
+    @AppStorage(PlusFeed.orderKey) private var feedOrder = "newest"
     /// Set by ContentView when a Siri "play latest video" intent lands;
     /// consumed once here to push that video's detail page.
     @AppStorage("siriPlayVideoID") private var siriPlayVideoID = ""
@@ -22,8 +30,17 @@ struct WatchView: View {
         !query.isEmpty || selected != nil || savedOnly
     }
 
+    private var presentedVideos: [Video] {
+        PlusFeed.videos(store.videos,
+                        isSupporter: membership.isSupporter,
+                        earlyAccessEnabled: remoteConfig.plusEarlyAccessEnabled,
+                        archiveLimit: remoteConfig.plusFreeArchiveLimit,
+                        mutedTopicsCSV: mutedTopicsCSV,
+                        order: feedOrder)
+    }
+
     private var filtered: [Video] {
-        store.videos.filter { video in
+        presentedVideos.filter { video in
             let matchesQuery = query.isEmpty
                 || video.title.localizedCaseInsensitiveContains(query)
             let matchesCategory = selected.map { video.categories.contains($0) } ?? true
@@ -32,8 +49,8 @@ struct WatchView: View {
         }
     }
 
-    private var shorts: [Video] { store.videos.filter(\.isShort) }
-    private var longForm: [Video] { store.videos.filter { !$0.isShort } }
+    private var shorts: [Video] { presentedVideos.filter(\.isShort) }
+    private var longForm: [Video] { presentedVideos.filter { !$0.isShort } }
 
     var body: some View {
         NavigationStack(path: $path) {

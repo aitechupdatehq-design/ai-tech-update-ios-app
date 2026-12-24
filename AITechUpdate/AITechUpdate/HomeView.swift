@@ -7,20 +7,46 @@ import SwiftUI
 /// the website — then the Shorts rail and the latest articles.
 struct HomeView: View {
     @EnvironmentObject private var store: ContentStore
+    // 3.3: the Plus feed rules (early access, mute/order). Home is a
+    // "recent" surface by design, so the archive cap does not apply
+    // here — its sections already show only the latest few.
+    @EnvironmentObject private var membership: MembershipStore
+    @EnvironmentObject private var remoteConfig: RemoteConfig
     @Environment(\.horizontalSizeClass) private var sizeClass
     @AppStorage("appLanguage") private var appLanguage = "system"
+    // Observed so a change in Settings re-shapes the feed on return.
+    @AppStorage(PlusFeed.mutedTopicsKey) private var mutedTopicsCSV = ""
+    @AppStorage(PlusFeed.orderKey) private var feedOrder = "newest"
     @State private var recentFilter: RecentFilter = .all
 
+    private var presentedVideos: [Video] {
+        PlusFeed.videos(store.videos,
+                        isSupporter: membership.isSupporter,
+                        earlyAccessEnabled: remoteConfig.plusEarlyAccessEnabled,
+                        archiveLimit: nil,
+                        mutedTopicsCSV: mutedTopicsCSV,
+                        order: feedOrder)
+    }
+
+    private var presentedArticles: [Article] {
+        PlusFeed.articles(store.articles,
+                          isSupporter: membership.isSupporter,
+                          earlyAccessEnabled: remoteConfig.plusEarlyAccessEnabled,
+                          archiveLimit: nil,
+                          mutedTopicsCSV: mutedTopicsCSV,
+                          order: feedOrder)
+    }
+
     private var recentVideos: [Video] {
-        Array(store.videos.filter { recentFilter.matches($0) }.prefix(8))
+        Array(presentedVideos.filter { recentFilter.matches($0) }.prefix(8))
     }
 
     private var shorts: [Video] {
-        store.videos.filter(\.isShort)
+        presentedVideos.filter(\.isShort)
     }
 
     private var latestArticles: [Article] {
-        Array(store.articles.prefix(4))
+        Array(presentedArticles.prefix(4))
     }
 
     var body: some View {

@@ -10,8 +10,14 @@ import PencilKit
 struct ReadView: View {
     @EnvironmentObject private var store: ContentStore
     @EnvironmentObject private var bookmarks: BookmarksStore
+    // 3.3: the Plus feed rules (early access, archive cap, mute/order).
+    @EnvironmentObject private var membership: MembershipStore
+    @EnvironmentObject private var remoteConfig: RemoteConfig
     @Environment(\.horizontalSizeClass) private var sizeClass
     @AppStorage("appLanguage") private var appLanguage = "system"
+    // Observed so a change in Settings re-shapes the list on return.
+    @AppStorage(PlusFeed.mutedTopicsKey) private var mutedTopicsCSV = ""
+    @AppStorage(PlusFeed.orderKey) private var feedOrder = "newest"
     @State private var query = ""
     @State private var selected: Category?
     @State private var savedOnly = false
@@ -43,8 +49,21 @@ struct ReadView: View {
         }
     }
 
+    /// The archive as this viewer may see it (3.3): early-access
+    /// stories hidden until their window passes (unless Plus), the
+    /// free archive cap applied, and a supporter's mute/order
+    /// preferences honoured. See PlusFeed in FeedService.swift.
+    private var presentedArticles: [Article] {
+        PlusFeed.articles(store.articles,
+                          isSupporter: membership.isSupporter,
+                          earlyAccessEnabled: remoteConfig.plusEarlyAccessEnabled,
+                          archiveLimit: remoteConfig.plusFreeArchiveLimit,
+                          mutedTopicsCSV: mutedTopicsCSV,
+                          order: feedOrder)
+    }
+
     private var filtered: [Article] {
-        store.articles.filter { article in
+        presentedArticles.filter { article in
             let matchesQuery = query.isEmpty
                 || article.title.localizedCaseInsensitiveContains(query)
                 || article.paragraphs.contains { $0.localizedCaseInsensitiveContains(query) }
@@ -168,6 +187,13 @@ struct ArticleCardView: View {
         .contextMenu {
             Button {
                 bookmarks.toggleArticle(article.id)
+                // 3.3 (offline saves): keep the pin in step with the
+                // save, same as the reader's bookmark button.
+                if bookmarks.isArticleSaved(article.id) {
+                    OfflineStoryStore.pin(article: article)
+                } else {
+                    OfflineStoryStore.unpin(articleID: article.id)
+                }
             } label: {
                 Label(L(bookmarks.isArticleSaved(article.id) ? "Remove Bookmark" : "Bookmark"),
                       systemImage: bookmarks.isArticleSaved(article.id) ? "bookmark.fill" : "bookmark")
@@ -191,16 +217,51 @@ struct ArticleReaderView: View {
     @AppStorage("appLanguage") private var appLanguage = "system"
     @EnvironmentObject private var bookmarks: BookmarksStore
     @EnvironmentObject private var flags: FeatureFlags
+    // 3.3: Read Aloud and the transcript are Plus features; the store
+    // is here so the transcript can also come from the story's video
+    // entry (the feed carries it there for video stories).
+    @EnvironmentObject private var membership: MembershipStore
+    @EnvironmentObject private var store: ContentStore
     let article: Article
 
     // Read Aloud (feed v4): streams this story's Chip-narrated MP3.
     // Offered only when the readAloud flag is on AND the feed carried
     // an audioUrl for this story — no button for audio that isn't
     // there. Playback stops when the reader goes away (onDisappear).
+    // 3.3 (scope item 1): listening is a Plus feature — the button is
+    // a supporter's; everyone else gets the Plus row below instead.
     @StateObject private var audioPlayer = StoryAudioPlayer()
 
-    private var canReadAloud: Bool { flags.readAloud && article.audioURL != nil }
+    private var canReadAloud: Bool {
+        flags.readAloud && article.audioURL != nil && membership.isSupporter
+    }
+    /// The story has narration and the flag is on, but the reader is
+    /// not a supporter: show the Plus row where listening is offered.
+    private var showsListenPlusRow: Bool {
+        flags.readAloud && article.audioURL != nil && !membership.isSupporter
+    }
+    /// 3.3 (offline saves): a saved story's downloaded narration plays
+    /// from disk; everything else streams the feed's audioUrl.
+    private var effectiveAudioURL: URL? {
+        OfflineStoryStore.localAudioURL(forArticleID: article.id) ?? article.audioURL
+    }
     private var isAudioBarShowing: Bool { audioPlayer.loadedStoryID == article.id }
+
+    /// The story's transcript, wherever the feed put it: this article
+    /// entry first, then the matching video entry.
+    private var transcriptSource: (text: String?, url: URL?) {
+        if article.transcript != nil || article.transcriptURL != nil {
+            return (article.transcript, article.transcriptURL)
+        }
+        if let videoID = article.videoID,
+           let video = store.videos.first(where: { $0.id == videoID }) {
+            return (video.transcript, video.transcriptURL)
+        }
+        return (nil, nil)
+    }
+    private var hasTranscript: Bool {
+        transcriptSource.text != nil || transcriptSource.url != nil
+    }
 
     // 3.1: Apple Pencil annotation for this story — the drawing is
     // kept per story (see PencilDrawingStore below).
@@ -236,6 +297,10 @@ struct ArticleReaderView: View {
                         .foregroundColor(.primaryText)
                         .lineSpacing(4)
                 }
+                if hasTranscript {
+                    TranscriptSectionView(inlineText: transcriptSource.text,
+                                          remoteURL: transcriptSource.url)
+                }
                 Divider()
                     .background(Color.separatorLine)
                 if let videoURL = article.videoURL {
@@ -260,6 +325,18 @@ struct ArticleReaderView: View {
                 }
                 .accessibilityLabel("Share this story")
                 ArticleBookmarkButton(article: article)
+                // 3.3: where a non-supporter learns listening exists —
+                // the story HAS narration, it is a Plus extra.
+                if showsListenPlusRow {
+                    NavigationLink {
+                        SupportView()
+                    } label: {
+                        Label(L("Listen to this story — with AI Tech Update Plus"), systemImage: "speaker.wave.2.fill")
+                            .font(.headline)
+                            .foregroundColor(Color.accentText)
+                    }
+                    .accessibilityLabel("Listen to this story with AI Tech Update Plus")
+                }
                 // 3.1: report an issue with this story — the report
                 // carries the story's id, and opens on the "content"
                 // category.
@@ -322,7 +399,7 @@ struct ArticleReaderView: View {
             if canReadAloud {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        if let url = article.audioURL {
+                        if let url = effectiveAudioURL {
                             audioPlayer.toggle(storyID: article.id, url: url, title: article.title)
                         }
                     } label: {
@@ -574,6 +651,102 @@ struct PencilInteractionAttacher: UIViewRepresentable {
             if squeeze.phase == .ended {
                 onSqueeze()
             }
+        }
+    }
+}
+
+// MARK: - Transcript (3.3, Plus — scope item 8)
+
+/// A story's transcript, shown in the article reader and on the video
+/// page. The text comes from the feed: inline in the story's
+/// `transcript` field, or as a plain-text file at its `transcriptUrl`
+/// (fetched on first expansion). Transcripts are a Plus feature: a
+/// supporter taps to expand and read; everyone else gets one honest
+/// row saying so, linking to the Plus screen. Callers only place this
+/// view when the story actually carries a transcript — no section for
+/// a transcript that isn't there.
+struct TranscriptSectionView: View {
+    @EnvironmentObject private var membership: MembershipStore
+    let inlineText: String?
+    let remoteURL: URL?
+
+    @State private var isExpanded = false
+    @State private var fetchedText: String?
+    @State private var fetchFailed = false
+
+    private var text: String? { inlineText ?? fetchedText }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if membership.isSupporter {
+                Button {
+                    isExpanded.toggle()
+                    if isExpanded { Task { await fetchIfNeeded() } }
+                } label: {
+                    HStack(spacing: 8) {
+                        Label(L("Transcript"), systemImage: "doc.text")
+                            .font(.headline)
+                            .foregroundColor(Color.accentText)
+                        Spacer()
+                        Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                            .font(.caption)
+                            .foregroundColor(.secondaryText)
+                    }
+                }
+                .accessibilityLabel(L(isExpanded ? "Hide transcript" : "Show transcript"))
+                if isExpanded {
+                    if let text {
+                        Text(text)
+                            .font(.body)
+                            .foregroundColor(.primaryText)
+                            .lineSpacing(4)
+                            .textSelection(.enabled)
+                    } else if fetchFailed {
+                        Text(L("The transcript couldn't be loaded. Check your connection and try again."))
+                            .font(.subheadline)
+                            .foregroundColor(.secondaryText)
+                    } else {
+                        HStack(spacing: 8) {
+                            ProgressView()
+                            Text(L("Loading transcript…"))
+                                .font(.subheadline)
+                                .foregroundColor(.secondaryText)
+                        }
+                    }
+                }
+            } else {
+                NavigationLink {
+                    SupportView()
+                } label: {
+                    Label(L("Read the transcript — with AI Tech Update Plus"), systemImage: "doc.text")
+                        .font(.headline)
+                        .foregroundColor(Color.accentText)
+                }
+                .accessibilityLabel("Read the transcript with AI Tech Update Plus")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Fetches the transcript file once, when the section is first
+    /// expanded. Inline text needs no fetch. Only https URLs are
+    /// followed (the feed mapping already validates them; this is the
+    /// belt to that suspender, for pinned offline copies).
+    private func fetchIfNeeded() async {
+        guard inlineText == nil, fetchedText == nil, !fetchFailed,
+              let remoteURL, remoteURL.scheme == "https" else { return }
+        do {
+            let (data, response) = try await URLSession.shared.data(from: remoteURL)
+            guard (response as? HTTPURLResponse)?.statusCode == 200,
+                  !data.isEmpty else {
+                fetchFailed = true
+                return
+            }
+            fetchedText = String(decoding: data, as: UTF8.self)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if fetchedText?.isEmpty == true { fetchFailed = true }
+        } catch {
+            fetchFailed = true
         }
     }
 }

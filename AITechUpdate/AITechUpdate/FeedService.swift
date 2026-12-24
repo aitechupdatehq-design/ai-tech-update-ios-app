@@ -47,6 +47,18 @@ struct FeedItem: Decodable {
     /// hosted in the public "audio" storage bucket. Optional so older
     /// feeds still decode; absent means no Read Aloud for that story.
     let audioUrl: String?
+    /// 3.3 (Plus early access): an ISO-8601 timestamp until which the
+    /// story is visible to Plus members only. The publish pipeline
+    /// stamps it (publish time + the window from remote-config's
+    /// `plus.earlyAccessHours`); the app honours the stamp as written.
+    /// Optional so older feeds still decode.
+    let plusEarlyUntil: String?
+    /// 3.3 (Plus): the story's transcript, either inline in
+    /// `transcript` or as a plain-text file at `transcriptUrl`. The
+    /// publish pipeline fills these from the production caption files;
+    /// absent means the story has no transcript to show.
+    let transcript: String?
+    let transcriptUrl: String?
 }
 
 /// The feed file may be a bare array of stories or an object wrapping them;
@@ -96,6 +108,25 @@ enum FeedMapping {
         }
     }
 
+    /// Parses the feed's ISO-8601 timestamps (the publish pipeline
+    /// writes them with or without fractional seconds).
+    static func date(fromISO8601 string: String?) -> Date? {
+        guard let string, !string.isEmpty else { return nil }
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = fractional.date(from: string) { return date }
+        let plain = ISO8601DateFormatter()
+        plain.formatOptions = [.withInternetDateTime]
+        return plain.date(from: string)
+    }
+
+    /// A feed transcript string, trimmed; empty counts as absent.
+    static func transcriptText(from string: String?) -> String? {
+        guard let string else { return nil }
+        let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
     static func videos(from items: [FeedItem]) -> [Video] {
         var seen = Set<String>()
         return items.compactMap { item in
@@ -124,7 +155,13 @@ enum FeedMapping {
                 durationSeconds: 0, // The feed carries no durations.
                 categories: categories(for: item.category),
                 isShort: isShort,
-                feedBucket: bucket(for: item.category)
+                feedBucket: bucket(for: item.category),
+                // 3.3: Plus early-access stamp + transcript, both
+                // optional in the feed (see FeedItem).
+                plusEarlyUntil: date(fromISO8601: item.plusEarlyUntil),
+                transcript: transcriptText(from: item.transcript),
+                transcriptURL: FeedLinkValidator.sanitizedHTTPSURLString(item.transcriptUrl)
+                    .flatMap { URL(string: $0) }
             )
         }
     }
@@ -173,6 +210,12 @@ enum FeedMapping {
                 // like the website link above; nil (older feed, or the
                 // story has no narration yet) hides Read Aloud.
                 audioURL: FeedLinkValidator.sanitizedHTTPSURLString(item.audioUrl)
+                    .flatMap { URL(string: $0) },
+                // 3.3: Plus early-access stamp + transcript, both
+                // optional in the feed (see FeedItem).
+                plusEarlyUntil: date(fromISO8601: item.plusEarlyUntil),
+                transcript: transcriptText(from: item.transcript),
+                transcriptURL: FeedLinkValidator.sanitizedHTTPSURLString(item.transcriptUrl)
                     .flatMap { URL(string: $0) }
             )
         }
@@ -336,6 +379,17 @@ final class ContentStore: ObservableObject {
         guard !newVideos.isEmpty || !newArticles.isEmpty else { return }
         if !newVideos.isEmpty { videos = newVideos }
         if !newArticles.isEmpty { articles = newArticles }
+        // 3.3 (offline saves): a story the user saved keeps its article
+        // body on device even after it rotates out of the feed — union
+        // the pinned copies back in. The feed's own copy wins on an id
+        // collision (it is the fresher text); pinned copies only fill
+        // gaps the feed no longer covers.
+        let pinned = OfflineStoryStore.pinnedArticles()
+        if !pinned.isEmpty {
+            let feedIDs = Set(articles.map(\.id))
+            let extra = pinned.filter { !feedIDs.contains($0.id) }
+            if !extra.isEmpty { articles += extra }
+        }
         isUsingFeed = true
         // 3.1 tweak 3: the first load of the session is the baseline;
         // anything that appears afterwards earns the "New" dot.
@@ -390,6 +444,116 @@ final class ContentStore: ObservableObject {
                 withIntermediateDirectories: true
             )
             try? data.write(to: url, options: .atomic)
+        }
+    }
+}
+
+// MARK: - Plus feed presentation (3.3)
+
+/// How the tab lists shape the store's content for the current viewer.
+/// Three Plus rules live here so Home, Watch, Read and Search all apply
+/// them identically:
+///
+///   - Early access (scope item 3): a story whose `plusEarlyUntil` is
+///     still in the future is hidden from non-supporters. The stamp is
+///     absolute (publish time + the window the publisher took from
+///     remote-config's `plus.earlyAccessHours`); the config value also
+///     acts as the app-side kill switch — a published 0 hides nothing.
+///   - Archive cap (item 9): non-supporters see only the most recent
+///     `archiveLimit` stories (nil = no cap). Supporters see all of
+///     them, and search across all of them.
+///   - Muted topics + feed order (item 11): a supporter's own feed
+///     preferences, stored in UserDefaults by the Settings screen
+///     (`mutedTopicsKey` as a comma-joined topic list, `orderKey` as
+///     "newest" / "oldest" / "title"). They apply only while the
+///     entitlement is active — a lapsed subscription returns the feed
+///     to its standard shape.
+///
+/// Like every Plus gate in this build, these are client-side checks
+/// off `MembershipStore.isSupporter` — an honesty gate, not DRM (the
+/// feed itself ships every story to every install).
+enum PlusFeed {
+    static let mutedTopicsKey = "plusMutedTopics"
+    static let orderKey = "plusFeedOrder"
+
+    /// The push-topic vocabulary doubles as the feed-mute vocabulary:
+    /// a feed bucket's mute key, or nil for the "All" bucket (which is
+    /// never mutable). Bundled (non-feed) content has no bucket and is
+    /// never muted — there is no topic signal to mute it by.
+    static func muteKey(for bucket: RecentFilter?) -> String? {
+        switch bucket {
+        case .apple: return "apple"
+        case .ai: return "ai"
+        case .rumours: return "rumours"
+        case .shorts: return "shorts"
+        case .all, .none: return nil
+        }
+    }
+
+    static func mutedTopics(fromCSV csv: String) -> Set<String> {
+        Set(csv.split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
+    }
+
+    private static func isHiddenForEarlyAccess(_ until: Date?, isSupporter: Bool,
+                                                earlyAccessEnabled: Bool, now: Date) -> Bool {
+        guard earlyAccessEnabled, !isSupporter, let until else { return false }
+        return until > now
+    }
+
+    static func videos(_ all: [Video], isSupporter: Bool, earlyAccessEnabled: Bool,
+                       archiveLimit: Int?, mutedTopicsCSV: String, order: String,
+                       now: Date = Date()) -> [Video] {
+        var result = all.filter {
+            !isHiddenForEarlyAccess($0.plusEarlyUntil, isSupporter: isSupporter,
+                                    earlyAccessEnabled: earlyAccessEnabled, now: now)
+        }
+        if !isSupporter, let archiveLimit {
+            result = Array(result.prefix(archiveLimit))
+        }
+        if isSupporter {
+            let muted = mutedTopics(fromCSV: mutedTopicsCSV)
+            if !muted.isEmpty {
+                result = result.filter { video in
+                    guard let key = muteKey(for: video.feedBucket) else { return true }
+                    return !muted.contains(key)
+                }
+            }
+            result = ordered(result, order: order, title: { $0.title })
+        }
+        return result
+    }
+
+    static func articles(_ all: [Article], isSupporter: Bool, earlyAccessEnabled: Bool,
+                         archiveLimit: Int?, mutedTopicsCSV: String, order: String,
+                         now: Date = Date()) -> [Article] {
+        var result = all.filter {
+            !isHiddenForEarlyAccess($0.plusEarlyUntil, isSupporter: isSupporter,
+                                    earlyAccessEnabled: earlyAccessEnabled, now: now)
+        }
+        if !isSupporter, let archiveLimit {
+            result = Array(result.prefix(archiveLimit))
+        }
+        if isSupporter {
+            let muted = mutedTopics(fromCSV: mutedTopicsCSV)
+            if !muted.isEmpty {
+                result = result.filter { article in
+                    guard let key = muteKey(for: article.feedBucket) else { return true }
+                    return !muted.contains(key)
+                }
+            }
+            result = ordered(result, order: order, title: { $0.title })
+        }
+        return result
+    }
+
+    private static func ordered<T>(_ items: [T], order: String, title: (T) -> String) -> [T] {
+        switch order {
+        case "oldest":
+            return Array(items.reversed())
+        case "title":
+            return items.sorted { title($0).localizedCaseInsensitiveCompare(title($1)) == .orderedAscending }
+        default: // "newest" — the feed's own order.
+            return items
         }
     }
 }

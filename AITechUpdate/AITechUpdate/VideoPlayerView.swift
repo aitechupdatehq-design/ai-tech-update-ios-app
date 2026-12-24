@@ -191,7 +191,14 @@ struct LandscapePlayerView: View {
 
 struct VideoDetailView: View {
     @EnvironmentObject private var store: ContentStore
+    // 3.3: "More Like This" follows the same Plus feed rules as the
+    // lists it is reached from, and the transcript section gates on
+    // the entitlement (see TranscriptSectionView in ReadView.swift).
+    @EnvironmentObject private var membership: MembershipStore
+    @EnvironmentObject private var remoteConfig: RemoteConfig
     @AppStorage("appLanguage") private var appLanguage = "system"
+    @AppStorage(PlusFeed.mutedTopicsKey) private var mutedTopicsCSV = ""
+    @AppStorage(PlusFeed.orderKey) private var feedOrder = "newest"
     let video: Video
 
     /// Long-form videos can be taken fullscreen in landscape (see
@@ -207,11 +214,33 @@ struct VideoDetailView: View {
 
     /// Other videos sharing a category (or the same feed bucket), newest first.
     private var moreLikeThis: [Video] {
-        Array(store.videos.filter { other in
+        let presented = PlusFeed.videos(store.videos,
+                                        isSupporter: membership.isSupporter,
+                                        earlyAccessEnabled: remoteConfig.plusEarlyAccessEnabled,
+                                        archiveLimit: remoteConfig.plusFreeArchiveLimit,
+                                        mutedTopicsCSV: mutedTopicsCSV,
+                                        order: feedOrder)
+        return Array(presented.filter { other in
             other.id != video.id
                 && (!Set(other.categories).isDisjoint(with: Set(video.categories))
                     || (other.feedBucket != nil && other.feedBucket == video.feedBucket))
         }.prefix(6))
+    }
+
+    /// The story's transcript, wherever the feed put it: this video's
+    /// entry first, then the matching article's.
+    private var transcriptSource: (text: String?, url: URL?) {
+        if video.transcript != nil || video.transcriptURL != nil {
+            return (video.transcript, video.transcriptURL)
+        }
+        if let article = matchingArticle {
+            return (article.transcript, article.transcriptURL)
+        }
+        return (nil, nil)
+    }
+
+    private var hasTranscript: Bool {
+        transcriptSource.text != nil || transcriptSource.url != nil
     }
 
     var body: some View {
@@ -331,6 +360,13 @@ struct VideoDetailView: View {
                     }
                     .accessibilityLabel("Share this video")
                     VideoBookmarkButton(video: video)
+                }
+                // 3.3 (Plus): the transcript, when the feed carries
+                // one for this story — expandable for supporters, a
+                // Plus row for everyone else.
+                if hasTranscript {
+                    TranscriptSectionView(inlineText: transcriptSource.text,
+                                          remoteURL: transcriptSource.url)
                 }
                 // 3.1: report a playback problem without leaving the
                 // video — the report opens on the "playback" category
