@@ -144,12 +144,61 @@ struct AirPlayButton: UIViewRepresentable {
     func updateUIView(_ uiView: AVRoutePickerView, context: Context) {}
 }
 
+// MARK: - Landscape player (long-form videos)
+
+/// Fullscreen landscape playback for long-form videos (3.2.1). Hosts
+/// the same YouTubePlayerView as the detail page — the embed itself is
+/// untouched — edge to edge on a black background, with a close button.
+/// On appear it narrows the app-wide orientation mask to landscape
+/// (see OrientationController in PushRegistrar.swift) and asks the
+/// scene to rotate; on disappear it restores the default mask, so the
+/// rest of the app keeps the free rotation it has always had. Shorts
+/// never come here: they keep their portrait play screen inline.
+struct LandscapePlayerView: View {
+    let video: Video
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ZStack {
+            Color.black
+                .ignoresSafeArea()
+            YouTubePlayerView(videoID: video.id)
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .accessibilityLabel("Video player: \(video.title)")
+            VStack {
+                HStack {
+                    Spacer()
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.title)
+                            .symbolRenderingMode(.palette)
+                            .foregroundStyle(.white, .black.opacity(0.6))
+                    }
+                    .accessibilityLabel("Close fullscreen player")
+                }
+                Spacer()
+            }
+            .padding()
+        }
+        .onAppear { OrientationController.lock(.landscape) }
+        .onDisappear { OrientationController.unlock() }
+    }
+}
+
 // MARK: - Video detail
 
 struct VideoDetailView: View {
     @EnvironmentObject private var store: ContentStore
     @AppStorage("appLanguage") private var appLanguage = "system"
     let video: Video
+
+    /// Long-form videos can be taken fullscreen in landscape (see
+    /// LandscapePlayerView). While that cover is up, the inline
+    /// player below is unloaded so the two web views never play the
+    /// same video's audio at once.
+    @State private var showLandscapePlayer = false
 
     /// The written article for this video, when the story has one.
     private var matchingArticle: Article? {
@@ -168,10 +217,32 @@ struct VideoDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                YouTubePlayerView(videoID: video.id)
-                    .aspectRatio(16 / 9, contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .accessibilityLabel("Video player: \(video.title)")
+                // 3.2.1: the frame follows the video's shape. A Short
+                // is 9:16 — forcing it into the 16:9 frame pillarboxed
+                // it (black bars down both sides); it now gets a
+                // portrait frame and fills it. Long-form keeps the
+                // 16:9 frame, and while its fullscreen landscape
+                // cover is up the inline player is swapped for a
+                // black placeholder so only one web view is ever live.
+                Group {
+                    if video.isShort {
+                        YouTubePlayerView(videoID: video.id)
+                            .aspectRatio(9 / 16, contentMode: .fit)
+                            .frame(maxWidth: 420)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .accessibilityLabel("Video player: \(video.title)")
+                    } else if showLandscapePlayer {
+                        Color.black
+                            .aspectRatio(16 / 9, contentMode: .fit)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                    } else {
+                        YouTubePlayerView(videoID: video.id)
+                            .aspectRatio(16 / 9, contentMode: .fit)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .accessibilityLabel("Video player: \(video.title)")
+                    }
+                }
                 HStack(spacing: 10) {
                     AirPlayButton()
                         .frame(width: 30, height: 30)
@@ -187,6 +258,19 @@ struct VideoDetailView: View {
                 .padding(.horizontal, 4)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Watch on Apple TV. Start the video, then tap the AirPlay icon to choose your Apple TV.")
+                // 3.2.1: long-form videos get a real landscape
+                // playback screen; Shorts stay on this portrait page.
+                if !video.isShort {
+                    Button {
+                        showLandscapePlayer = true
+                    } label: {
+                        Label(L("Watch in landscape"), systemImage: "arrow.up.left.and.arrow.down.right")
+                            .font(.subheadline)
+                            .foregroundColor(Color.accentText)
+                    }
+                    .padding(.horizontal, 4)
+                    .accessibilityLabel("Watch in landscape fullscreen")
+                }
                 Text(video.title)
                     .font(.title3)
                     .fontWeight(.bold)
@@ -283,5 +367,8 @@ struct VideoDetailView: View {
         .background(BrandBackground())
         .navigationTitle(L("Watch"))
         .navigationBarTitleDisplayMode(.inline)
+        .fullScreenCover(isPresented: $showLandscapePlayer) {
+            LandscapePlayerView(video: video)
+        }
     }
 }

@@ -87,6 +87,57 @@ enum PushRegistrar {
 
 }
 #if os(iOS)
+// MARK: - Orientation control (landscape player)
+
+/// The orientation mask the AppDelegate hands to the system (see
+/// `application(_:supportedInterfaceOrientationsFor:)` below). It
+/// defaults to `.all` — exactly the behaviour the Info.plist alone
+/// produced before 3.2.1, so nothing outside playback changes — and
+/// the fullscreen landscape player (LandscapePlayerView in
+/// VideoPlayerView.swift) narrows it to `.landscape` for exactly as
+/// long as it is on screen, then restores `.all`.
+enum OrientationController {
+    private(set) static var mask: UIInterfaceOrientationMask = .all
+
+    /// Narrow the app to `mask` and ask the active scene to rotate
+    /// to match.
+    static func lock(_ newMask: UIInterfaceOrientationMask) {
+        mask = newMask
+        requestGeometryUpdate()
+    }
+
+    /// Restore the default mask (`.all`) and let the scene
+    /// re-evaluate. Called from the player screen's onDisappear, so
+    /// it runs however the cover went away — close button, gesture,
+    /// or the app being backgrounded mid-play.
+    static func unlock() {
+        mask = .all
+        requestGeometryUpdate()
+    }
+
+    private static func requestGeometryUpdate() {
+        guard let scene = UIApplication.shared.connectedScenes
+                .compactMap({ $0 as? UIWindowScene })
+                .first(where: { $0.activationState == .foregroundActive })
+            ?? UIApplication.shared.connectedScenes
+                .compactMap({ $0 as? UIWindowScene }).first,
+            let window = scene.windows.first(where: { $0.isKeyWindow })
+                ?? scene.windows.first
+        else { return }
+        // iPad multitasking: in Split View / Stage Manager the app's
+        // window does not fill the screen, and a geometry request
+        // there is advisory at best — skip it rather than fight the
+        // user's layout. (The mask above still governs any fullscreen
+        // presentation.) attemptRotationToDeviceOrientation is
+        // harmless in both cases and lets a restored mask take
+        // effect promptly on a fullscreen window.
+        if window.bounds.size == scene.screen.bounds.size {
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask))
+        }
+        UIViewController.attemptRotationToDeviceOrientation()
+    }
+}
+
 // MARK: - App delegate (remote-notification token delivery + tap routing)
 
 /// SwiftUI has no hook for the APNs token callbacks, so a minimal
@@ -114,6 +165,17 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             }
         }
         return true
+    }
+
+    /// The orientations the app allows right now: the shared mask
+    /// from OrientationController — `.all` normally (the Info.plist
+    /// behaviour the app has always had), narrowed to `.landscape`
+    /// only while the fullscreen landscape player is up.
+    func application(
+        _ application: UIApplication,
+        supportedInterfaceOrientationsFor window: UIWindow?
+    ) -> UIInterfaceOrientationMask {
+        OrientationController.mask
     }
 
     /// A tap on an alert — the local new-story alerts and any remote
