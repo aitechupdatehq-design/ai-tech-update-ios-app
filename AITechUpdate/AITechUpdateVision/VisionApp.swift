@@ -179,12 +179,16 @@ final class VisionMembershipStore: ObservableObject {
         isSupporter = active
     }
 
-    func purchase() async {
+    /// visionOS has no Product.purchase() — the compiler marks it
+    /// unavailable there because the purchase sheet must be confirmed in
+    /// the app's scene. The Plus view passes in SwiftUI's PurchaseAction
+    /// environment value and the flow runs here, unchanged otherwise.
+    func purchase(using action: PurchaseAction) async {
         guard let product else { return }
         isWorking = true
         defer { isWorking = false }
         do {
-            let result = try await product.purchase()
+            let result = try await action(product)
             switch result {
             case .success(let verification):
                 if case .verified(let transaction) = verification {
@@ -471,6 +475,7 @@ struct VisionStoryView: View {
 struct VisionPlusView: View {
     @ObservedObject var store: VisionMembershipStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.purchase) private var purchaseAction
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -498,7 +503,7 @@ struct VisionPlusView: View {
                 }
             } else if let product = store.product {
                 Button {
-                    Task { await store.purchase() }
+                    Task { await store.purchase(using: purchaseAction) }
                 } label: {
                     Label("Subscribe — \(product.displayPrice)/month", systemImage: "star.fill")
                         .frame(maxWidth: .infinity)
