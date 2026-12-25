@@ -156,12 +156,6 @@ struct SettingsView: View {
                     }
                     .foregroundColor(.primaryText)
                     LabeledContent {
-                        Text(versionText)
-                    } label: {
-                        Text(L("Version"))
-                    }
-                    .foregroundColor(.primaryText)
-                    LabeledContent {
                         Text(Channel.handle)
                     } label: {
                         Text(L("Channel"))
@@ -237,12 +231,6 @@ struct SettingsView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { cacheCleared = false }
     }
 
-    private var versionText: String {
-        let info = Bundle.main.infoDictionary
-        let version = info?["CFBundleShortVersionString"] as? String ?? "1.0"
-        let build = info?["CFBundleVersion"] as? String ?? "—"
-        return "\(version) (\(build))"
-    }
 }
 
 // MARK: - More settings

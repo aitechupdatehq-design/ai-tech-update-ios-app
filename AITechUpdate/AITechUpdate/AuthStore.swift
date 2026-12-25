@@ -92,6 +92,10 @@ final class AuthStore: ObservableObject {
     /// A display name a social provider handed over at sign-in
     /// (Apple sends it only on the FIRST authorization; Google's user
     /// record carries one too). Profile setup pre-fills from it.
+    /// Persisted at capture (SocialNameStore) so it survives a
+    /// relaunch that happens before profile setup is finished —
+    /// without that, a first Apple authorization's name would be
+    /// lost for good, because Apple never sends it again.
     @Published private(set) var pendingSocialDisplayName: String?
     /// True when the user is signed in but has no profile row yet —
     /// the account UI shows the profile-setup form in that state.
@@ -124,6 +128,7 @@ final class AuthStore: ObservableObject {
             session = saved
         }
         await loadProfile()
+        restorePendingSocialDisplayName()
         await syncSavedItems()
         PushRegistrar.registerCurrentToken()
     }
@@ -235,6 +240,7 @@ final class AuthStore: ObservableObject {
         profile = nil
         needsProfileSetup = false
         pendingSocialDisplayName = nil
+        SocialNameStore.clear()
         SessionVault.clear()
         // Re-register the device token signed-out, so registrations
         // from now on carry no account link (register-token leaves an
@@ -296,6 +302,7 @@ final class AuthStore: ObservableObject {
                 }
                 self.pendingConfirmationEmail = nil
                 self.adopt(newSession)
+                self.persistPendingSocialDisplayName(forUserID: newSession.userID)
                 await self.loadProfile()
                 await self.syncSavedItems()
                 PushRegistrar.registerCurrentToken()
@@ -329,6 +336,7 @@ final class AuthStore: ObservableObject {
             let newSession = try await self.sessionFromOAuthCallback(callbackURL)
             self.pendingConfirmationEmail = nil
             self.adopt(newSession)
+            self.persistPendingSocialDisplayName(forUserID: newSession.userID)
             await self.loadProfile()
             await self.syncSavedItems()
             PushRegistrar.registerCurrentToken()
@@ -440,6 +448,30 @@ final class AuthStore: ObservableObject {
         )
     }
 
+    /// Writes the captured social display name to disk, keyed to the
+    /// user it belongs to, so it survives until profile setup is
+    /// finished — see SocialNameStore for why this has to happen at
+    /// sign-in time rather than when the setup form appears.
+    private func persistPendingSocialDisplayName(forUserID userID: String) {
+        guard let name = pendingSocialDisplayName, !name.isEmpty else { return }
+        SocialNameStore.save(userID: userID, name: name)
+    }
+
+    /// Reads the persisted capture back after a session restore, so
+    /// a user who signed in socially and left before finishing
+    /// profile setup still gets their provider name pre-filled (and
+    /// shown in the account header) on the next launch. Only applies
+    /// when it belongs to the signed-in user and the profile row has
+    /// no display name of its own yet.
+    private func restorePendingSocialDisplayName() {
+        guard pendingSocialDisplayName == nil,
+              let userID = session?.userID,
+              profile?.displayName == nil,
+              let saved = SocialNameStore.load(),
+              saved.userID == userID else { return }
+        pendingSocialDisplayName = saved.name
+    }
+
     private func adopt(_ newSession: SupabaseSession) {
         session = newSession
         SessionVault.save(newSession)
@@ -547,6 +579,10 @@ final class AuthStore: ObservableObject {
                 self.profile = draft
             }
             self.needsProfileSetup = false
+            // The name a provider handed over now lives in the
+            // profile row (or the user replaced it with their own) —
+            // the persisted capture has done its job.
+            SocialNameStore.clear()
             succeeded = true
         }
         return succeeded
@@ -711,6 +747,8 @@ final class AuthStore: ObservableObject {
             self.session = nil
             self.profile = nil
             self.needsProfileSetup = false
+            self.pendingSocialDisplayName = nil
+            SocialNameStore.clear()
             SessionVault.clear()
             succeeded = true
         }
@@ -752,6 +790,43 @@ enum OAuthNonce {
     static func sha256Hex(_ raw: String) -> String {
         SHA256.hash(data: Data(raw.utf8))
             .map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// Persists the display name a social provider handed over at
+/// sign-in, keyed to the user it belongs to. This exists because
+/// Apple returns the name ONLY on the first authorization: if the
+/// user leaves before finishing profile setup, the in-memory copy
+/// dies with that app run and the name is unrecoverable — so the
+/// captured name is written to disk at sign-in and read back on the
+/// next launch's session restore. A display name is not a
+/// credential, so it lives in UserDefaults rather than the Keychain
+/// (which is reserved for the session tokens). Cleared when the
+/// profile is saved — the name lives in the profile row from then
+/// on — and on sign-out and account deletion.
+private enum SocialNameStore {
+    private static let key = "socialDisplayName.v1"
+
+    private struct Record: Codable {
+        let userID: String
+        let name: String
+    }
+
+    static func save(userID: String, name: String) {
+        guard let data = try? JSONEncoder().encode(Record(userID: userID, name: name)) else { return }
+        UserDefaults.standard.set(data, forKey: key)
+    }
+
+    static func load() -> (userID: String, name: String)? {
+        guard let data = UserDefaults.standard.data(forKey: key),
+              let record = try? JSONDecoder().decode(Record.self, from: data) else {
+            return nil
+        }
+        return (userID: record.userID, name: record.name)
+    }
+
+    static func clear() {
+        UserDefaults.standard.removeObject(forKey: key)
     }
 }
 

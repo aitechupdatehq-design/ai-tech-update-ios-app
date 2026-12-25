@@ -204,7 +204,7 @@ struct AccountView: View {
             HStack(spacing: 14) {
                 ProfileAvatarView(avatarURL: auth.profile?.avatarURL, size: 52)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(auth.profile?.displayName ?? auth.session?.email ?? "")
+                    Text(auth.profile?.displayName ?? auth.pendingSocialDisplayName ?? auth.session?.email ?? "")
                         .font(.headline)
                         .foregroundColor(.primaryText)
                     if let handle = auth.profile?.handle {

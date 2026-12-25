@@ -549,12 +549,6 @@ struct MoreView: View {
 
                 Section {
                     LabeledContent {
-                        Text(versionText)
-                    } label: {
-                        Text(L("Version"))
-                    }
-                    .foregroundColor(.primaryText)
-                    LabeledContent {
                         Text(Channel.handle)
                     } label: {
                         Text(L("Channel"))
@@ -575,12 +569,6 @@ struct MoreView: View {
         }
     }
 
-    private var versionText: String {
-        let info = Bundle.main.infoDictionary
-        let version = info?["CFBundleShortVersionString"] as? String ?? "1.0"
-        let build = info?["CFBundleVersion"] as? String ?? "—"
-        return "\(version) (\(build))"
-    }
 }
 
 // MARK: - Pencil Notes
